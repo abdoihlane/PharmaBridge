@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exams - Pharma Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <nav class="bg-white border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex justify-between">
+      <a href="index.html" class="text-xl font-bold text-blue-700">← Back</a>
+    </div>
+  </nav>
+
+  <main class="p-6">
+    <div class="max-w-6xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6">Exams & Quizzes</h1>
+      <div id="examContainer" class="space-y-6">
+        <!-- Loaded dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <script>
+    fetch('/data/exams.json')
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('examContainer');
+        container.innerHTML = data.exams.map(exam => `
+          <div class="border rounded-lg p-6 bg-white">
+            <h3 class="text-xl font-bold mb-2">${exam.title}</h3>
+            <p class="text-gray-600 mb-4">${exam.description}</p>
+            <p class="text-sm text-gray-500 mb-4">
+              Duration: ${exam.duration} min • Questions: ${exam.questions.length} • Passing: ${exam.passingScore}%
+            </p>
+            <a href="exam-taking.html?id=${exam.id}" class="px-6 py-2 bg-blue-600 text-white rounded-lg inline-block">
+              Start Exam
+            </a>
+          </div>
+        `).join('');
+      })
+      .catch(err => {
+        console.error('Failed to load exams:', err);
+        document.getElementById('examContainer').innerHTML =
+          '<p class="text-red-500">Failed to load exams. Please try again later.</p>';
+      });
+  </script>
+</body>
+</html>

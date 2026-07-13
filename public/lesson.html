@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson - Pharma Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <nav class="bg-white border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex space-x-2 text-sm">
+      <a href="index.html" class="text-gray-700">Home</a>
+      <span>/</span>
+      <a href="courses.html" class="text-gray-700">Courses</a>
+      <span>/</span>
+      <span id="lessonTitle" class="text-gray-900 font-medium">Lesson</span>
+    </div>
+  </nav>
+
+  <main class="p-6">
+    <div class="max-w-3xl mx-auto bg-white border rounded-lg p-8">
+      <h1 id="lessonHeading" class="text-2xl font-bold mb-4">Loading...</h1>
+      <div id="lessonContent" class="prose text-gray-700">
+        <p class="text-gray-500">Content will appear here. (Replace with real lesson data later.)</p>
+        <p class="mt-4 text-sm bg-yellow-50 p-4 border-l-4 border-yellow-400">📌 <strong>Placeholder:</strong> You can add HTML or Markdown content for each lesson in the JSON file.</p>
+      </div>
+      <a href="courses.html" class="mt-6 inline-block text-blue-600">← Back to courses</a>
+    </div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const lessonId = params.get('id');
+
+    if (lessonId) {
+      fetch('/data/courses.json')
+        .then(res => res.json())
+        .then(data => {
+          let found = null;
+          for (const course of data.courses) {
+            const lesson = course.lessons.find(l => l.id === lessonId);
+            if (lesson) {
+              found = { lesson, course };
+              break;
+            }
+          }
+          if (found) {
+            document.getElementById('lessonTitle').textContent = found.lesson.title;
+            document.getElementById('lessonHeading').textContent = found.lesson.title;
+            // For now, placeholder content. You can later add a 'content' field in JSON.
+            document.getElementById('lessonContent').innerHTML = `
+              <p><strong>Course:</strong> ${found.course.title}</p>
+              <p><strong>Duration:</strong> ${found.lesson.duration}</p>
+              <hr class="my-4" />
+              <p>👩‍🔬 <em>Full lesson content goes here. You can store it as HTML in the JSON or load from separate files.</em></p>
+            `;
+          } else {
+            document.getElementById('lessonHeading').textContent = 'Lesson not found';
+          }
+        });
+    } else {
+      document.getElementById('lessonHeading').textContent = 'No lesson selected';
+    }
+  </script>
+</body>
+</html>

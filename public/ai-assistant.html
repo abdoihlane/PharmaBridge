@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Assistant - Pharma Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <nav class="bg-white border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex justify-between">
+      <a href="index.html" class="text-xl font-bold text-blue-700">← Back</a>
+    </div>
+  </nav>
+
+  <main class="p-6">
+    <div class="max-w-3xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6">🤖 AI Assistant</h1>
+      <div class="bg-white border rounded-lg p-4 h-96 overflow-y-auto" id="chatBox">
+        <div class="mb-2 flex">
+          <div class="bg-blue-100 rounded-lg p-3 max-w-3/4">
+            Hello! I'm your pharmacy learning assistant. Ask me anything about pharmacy concepts!
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex space-x-2">
+        <input type="text" id="chatInput" placeholder="Type your question..." class="flex-1 border rounded-lg p-3" />
+        <button onclick="sendMessage()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Send</button>
+      </div>
+      <p class="mt-2 text-xs text-gray-400">Mock mode – replace with real AI API later.</p>
+    </div>
+  </main>
+
+  <script>
+    const chatBox = document.getElementById('chatBox');
+    const input = document.getElementById('chatInput');
+
+    // Simple mock replies
+    function getMockReply(msg) {
+      const lower = msg.toLowerCase();
+      if (lower.includes('pharmacology')) return "Pharmacology is the study of how drugs interact with biological systems. It covers pharmacodynamics and pharmacokinetics.";
+      if (lower.includes('chemistry') || lower.includes('bond')) return "Pharmaceutical chemistry focuses on the design and synthesis of drugs. Key topics include functional groups, stereochemistry, and drug-receptor interactions.";
+      if (lower.includes('aspirin')) return "Aspirin (acetylsalicylic acid) is a common analgesic and anti-inflammatory. It works by inhibiting COX enzymes.";
+      if (lower.includes('hello') || lower.includes('hi')) return "Hello! How can I assist you with your pharmacy studies today?";
+      return "That's a great question! I'm a mock assistant right now. When we connect to a real AI, I'll give you detailed answers. Try asking about 'pharmacology' or 'chemistry' for a sample reply.";
+    }
+
+    function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      // Add user message
+      addMessage(text, 'user');
+      input.value = '';
+
+      // Simulate thinking
+      setTimeout(() => {
+        const reply = getMockReply(text);
+        addMessage(reply, 'bot');
+      }, 500);
+    }
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `mb-2 flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+      div.innerHTML = `
+        <div class="${sender === 'user' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-800'} rounded-lg p-3 max-w-3/4">
+          ${text}
+        </div>
+      `;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+  </script>
+</body>
+</html>

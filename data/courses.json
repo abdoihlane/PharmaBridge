@@ -1,0 +1,25 @@
+{
+  "courses": [
+    {
+      "id": "s1",
+      "title": "Semester 1: Pharmaceutical Chemistry",
+      "description": "Introduction to basic chemistry concepts",
+      "color": "blue",
+      "lessons": [
+        { "id": "s1-l1", "title": "Introduction to Chemistry", "duration": "45 min" },
+        { "id": "s1-l2", "title": "Drug Nomenclature", "duration": "30 min" },
+        { "id": "s1-l3", "title": "Chemical Bonding in Drugs", "duration": "50 min" }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Semester 2: Pharmacology I",
+      "description": "Study of drug actions and mechanisms",
+      "color": "green",
+      "lessons": [
+        { "id": "s2-l1", "title": "Introduction to Pharmacology", "duration": "40 min" },
+        { "id": "s2-l2", "title": "Receptor Theory", "duration": "35 min" }
+      ]
+    }
+  ]
+}

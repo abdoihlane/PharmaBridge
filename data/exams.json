@@ -1,0 +1,28 @@
+{
+  "exams": [
+    {
+      "id": "chem-midterm",
+      "title": "Pharmaceutical Chemistry Midterm",
+      "description": "Covers basic chemistry concepts and drug structures",
+      "duration": 60,
+      "passingScore": 70,
+      "questions": [
+        {
+          "question": "What is the atomic number of Carbon?",
+          "options": ["6", "8", "12", "14"],
+          "correct": 0
+        },
+        {
+          "question": "Which functional group is found in alcohols?",
+          "options": ["-COOH", "-OH", "-NH2", "-CHO"],
+          "correct": 1
+        },
+        {
+          "question": "What is the IUPAC name for aspirin?",
+          "options": ["Acetylsalicylic acid", "Salicylic acid", "Acetaminophen", "Ibuprofen"],
+          "correct": 0
+        }
+      ]
+    }
+  ]
+}

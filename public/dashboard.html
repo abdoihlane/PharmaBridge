@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - Pharma Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+  <nav class="bg-white border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex justify-between">
+      <a href="index.html" class="text-xl font-bold text-blue-700">← Back</a>
+      <span id="userGreeting" class="text-sm text-gray-600"></span>
+    </div>
+  </nav>
+  <main class="p-6">
+    <div class="max-w-4xl mx-auto">
+      <h1 class="text-3xl font-bold mb-6">📊 Your Exam History</h1>
+      <div id="resultsContainer" class="space-y-4">
+        <p class="text-gray-500">Loading your results...</p>
+      </div>
+    </div>
+  </main>
+  <script>
+    const token = localStorage.getItem('token');
+    const username = localStorage.getItem('username');
+
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+
+    document.getElementById('userGreeting').textContent = `👋 ${username || 'Student'}`;
+
+    fetch('/api/results', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => {
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('token');
+          window.location.href = 'login.html';
+        }
+        return res.json();
+      })
+      .then(results => {
+        const container = document.getElementById('resultsContainer');
+        if (results.length === 0) {
+          container.innerHTML = `<p class="text-gray-500">You haven't taken any exams yet.</p>`;
+          return;
+        }
+        container.innerHTML = results.map(r => `
+          <div class="border rounded-lg p-4 bg-white flex justify-between items-center">
+            <div>
+              <h3 class="font-bold">${r.exam_title}</h3>
+              <p class="text-sm text-gray-500">${new Date(r.submitted_at).toLocaleString()}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-bold ${r.passed ? 'text-green-600' : 'text-red-600'}">
+                ${r.score}%
+              </span>
+              <p class="text-xs text-gray-400">${Math.round(r.score * r.total_questions / 100)} / ${r.total_questions} correct</p>
+              <span class="text-xs ${r.passed ? 'text-green-500' : 'text-red-500'}">${r.passed ? '✅ Passed' : '❌ Failed'}</span>
+            </div>
+          </div>
+        `).join('');
+      })
+      .catch(err => {
+        document.getElementById('resultsContainer').innerHTML = `<p class="text-red-500">Error loading results.</p>`;
+      });
+  </script>
+</body>
+</html>

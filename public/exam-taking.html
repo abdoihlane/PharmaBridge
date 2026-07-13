@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Take Exam — PharmaBridge</title>
+  <meta name="description" content="Take your pharmacy exam on PharmaBridge. Timed, scored, and saved automatically." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    .timer-pulse { animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .6; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <!-- Nav Bar -->
+  <nav class="bg-white shadow">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="exams.html" class="text-blue-700 hover:text-blue-900 font-semibold flex items-center gap-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Back to Exams
+      </a>
+      <span id="timer" class="text-lg font-mono font-bold text-blue-700 bg-blue-50 px-4 py-1 rounded-lg">--:--</span>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-8">
+
+    <!-- Loading State -->
+    <div id="loading" class="text-center py-20 text-gray-400 text-lg">Loading exam…</div>
+
+    <!-- Error State -->
+    <div id="error" class="hidden text-center py-20">
+      <p class="text-red-600 text-lg font-semibold" id="error-msg">Exam not found.</p>
+      <a href="exams.html" class="mt-4 inline-block text-blue-700 underline">Return to exams</a>
+    </div>
+
+    <!-- Exam Container (hidden until loaded) -->
+    <div id="exam-container" class="hidden">
+      <!-- Exam Header -->
+      <div class="mb-8">
+        <h1 id="exam-title" class="text-3xl font-bold text-gray-800"></h1>
+        <p id="exam-desc" class="mt-2 text-gray-500"></p>
+        <div class="mt-3 flex items-center gap-4 text-sm text-gray-400">
+          <span id="exam-question-count"></span>
+          <span id="exam-duration"></span>
+          <span id="exam-passing"></span>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <form id="questions-form" class="space-y-6"></form>
+
+      <!-- Submit Button -->
+      <div class="mt-8 text-center">
+        <button id="submit-btn" onclick="submitExam()" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-8 py-3 rounded-lg shadow transition">
+          Submit Exam
+        </button>
+      </div>
+    </div>
+
+    <!-- Result Card (hidden until submitted) -->
+    <div id="result-card" class="hidden">
+      <div class="bg-white rounded-lg shadow-lg p-8 text-center max-w-md mx-auto mt-8">
+        <div id="result-icon" class="text-6xl mb-4"></div>
+        <h2 id="result-heading" class="text-2xl font-bold mb-2"></h2>
+        <p id="result-score" class="text-lg text-gray-600 mb-1"></p>
+        <p id="result-detail" class="text-sm text-gray-400 mb-6"></p>
+        <div id="result-save-note" class="text-sm text-gray-400 mb-6 hidden"></div>
+        <a href="exams.html" class="inline-block bg-blue-700 hover:bg-blue-800 text-white font-semibold px-6 py-2 rounded-lg transition">Back to Exams</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* ── State ── */
+    let exam = null;
+    let userAnswers = {};
+    let timerInterval = null;
+    let secondsLeft = 0;
+    let submitted = false;
+
+    /* ── Read exam ID from query params ── */
+    const params = new URLSearchParams(window.location.search);
+    const examId = params.get('id');
+
+    /* ── Boot ── */
+    (async function init() {
+      if (!examId) return showError('No exam ID provided. Please go back and select an exam.');
+
+      try {
+        const res = await fetch('/data/exams.json');
+        if (!res.ok) throw new Error('Failed to load exams data.');
+        const data = await res.json();
+        exam = (data.exams || []).find(e => e.id === examId);
+        if (!exam) throw new Error(`Exam "${examId}" not found.`);
+
+        document.title = exam.title + ' — PharmaBridge';
+        renderExam();
+        startTimer(exam.duration);
+      } catch (err) {
+        showError(err.message);
+      }
+    })();
+
+    /* ── Render ── */
+    function renderExam() {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('exam-container').classList.remove('hidden');
+
+      document.getElementById('exam-title').textContent = exam.title;
+      document.getElementById('exam-desc').textContent = exam.description;
+      document.getElementById('exam-question-count').textContent = exam.questions.length + ' questions';
+      document.getElementById('exam-duration').textContent = exam.duration + ' min';
+      document.getElementById('exam-passing').textContent = 'Pass: ' + exam.passingScore + '%';
+
+      const form = document.getElementById('questions-form');
+      form.innerHTML = '';
+
+      exam.questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-lg shadow p-6';
+        card.id = 'question-card-' + idx;
+
+        let optionsHtml = '';
+        q.options.forEach((opt, oi) => {
+          const inputId = 'q' + idx + '_o' + oi;
+          optionsHtml += `
+            <label for="${inputId}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition">
+              <input type="radio" id="${inputId}" name="q${idx}" value="${oi}"
+                class="w-4 h-4 text-blue-700 focus:ring-blue-500"
+                onchange="userAnswers[${idx}] = ${oi}" />
+              <span class="text-gray-700">${escapeHtml(opt)}</span>
+            </label>`;
+        });
+
+        card.innerHTML = `
+          <p class="font-semibold text-gray-800 mb-4">
+            <span class="text-blue-700 mr-2">${idx + 1}.</span>${escapeHtml(q.question)}
+          </p>
+          <div class="space-y-1">${optionsHtml}</div>`;
+        form.appendChild(card);
+      });
+    }
+
+    /* ── Timer ── */
+    function startTimer(minutes) {
+      secondsLeft = minutes * 60;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        secondsLeft--;
+        updateTimerDisplay();
+        if (secondsLeft <= 0) {
+          clearInterval(timerInterval);
+          if (!submitted) submitExam();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.max(0, Math.floor(secondsLeft / 60));
+      const s = Math.max(0, secondsLeft % 60);
+      const display = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      const el = document.getElementById('timer');
+      el.textContent = display;
+
+      if (secondsLeft <= 60) {
+        el.classList.add('text-red-600', 'timer-pulse');
+        el.classList.remove('text-blue-700');
+      }
+    }
+
+    /* ── Submit ── */
+    async function submitExam() {
+      if (submitted) return;
+      submitted = true;
+      clearInterval(timerInterval);
+
+      const total = exam.questions.length;
+      let correct = 0;
+      exam.questions.forEach((q, idx) => {
+        if (userAnswers[idx] === q.correct) correct++;
+      });
+
+      const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+      const passed = score >= exam.passingScore;
+
+      /* Hide exam, show result */
+      document.getElementById('exam-container').classList.add('hidden');
+      const card = document.getElementById('result-card');
+      card.classList.remove('hidden');
+
+      document.getElementById('result-icon').textContent = passed ? '🎉' : '📖';
+      document.getElementById('result-heading').textContent = passed ? 'Congratulations, you passed!' : 'Not quite — keep studying!';
+      document.getElementById('result-heading').className = 'text-2xl font-bold mb-2 ' + (passed ? 'text-green-600' : 'text-red-600');
+      document.getElementById('result-score').textContent = 'Score: ' + score + '%  (' + correct + '/' + total + ')';
+      document.getElementById('result-detail').textContent = 'Passing score: ' + exam.passingScore + '%';
+
+      /* Save results to backend */
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          await fetch('/api/results', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ examId: exam.id, examTitle: exam.title, score, totalQuestions: total, passed })
+          });
+        } catch (e) {
+          console.error('Could not save results:', e);
+        }
+      } else {
+        const note = document.getElementById('result-save-note');
+        note.classList.remove('hidden');
+        note.textContent = 'Log in to save your results and track your progress.';
+      }
+    }
+
+    /* ── Helpers ── */
+    function showError(msg) {
+      document.getElementById('loading').classList.add('hidden');
+      const el = document.getElementById('error');
+      el.classList.remove('hidden');
+      document.getElementById('error-msg').textContent = msg;
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.appendChild(document.createTextNode(str));
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

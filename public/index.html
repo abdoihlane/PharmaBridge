@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PharmaBridge — Your interactive pharmacy learning platform with courses, exams, and an AI-powered study assistant." />
+  <title>PharmaBridge — Pharmacy Learning Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <!-- ===== Navbar ===== -->
+  <nav class="bg-white border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <!-- Brand -->
+      <a href="index.html" class="text-xl font-bold text-blue-700">💊 PharmaBridge</a>
+
+      <!-- Navigation links + auth -->
+      <div class="flex items-center space-x-6">
+        <a href="courses.html" class="text-sm font-medium text-gray-600 hover:text-blue-700">Courses</a>
+        <a href="exams.html" class="text-sm font-medium text-gray-600 hover:text-blue-700">Exams</a>
+        <a href="ai-assistant.html" class="text-sm font-medium text-gray-600 hover:text-blue-700">AI Assistant</a>
+
+        <!-- Separator -->
+        <span class="hidden sm:inline-block w-px h-5 bg-gray-300"></span>
+
+        <!-- Auth: logged-in state -->
+        <a href="dashboard.html" id="dashboardLink" class="text-sm text-blue-600 hover:underline" style="display:none;">Dashboard</a>
+        <span id="userDisplay" class="text-sm font-medium text-gray-700" style="display:none;"></span>
+        <button onclick="logout()" id="logoutBtn" class="text-sm text-red-600 hover:underline" style="display:none;">Logout</button>
+
+        <!-- Auth: logged-out state -->
+        <a href="login.html" id="loginLink" class="text-sm text-blue-600 hover:underline" style="display:none;">Login</a>
+        <a href="register.html" id="registerLink" class="text-sm text-blue-600 hover:underline" style="display:none;">Register</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== Hero Section ===== -->
+  <section class="bg-blue-700 text-white">
+    <div class="max-w-6xl mx-auto px-6 py-20 text-center">
+      <h1 class="text-4xl md:text-5xl font-extrabold mb-4">Master Pharmacy, One Lesson at a Time</h1>
+      <p class="text-lg md:text-xl text-blue-100 max-w-2xl mx-auto mb-8">
+        PharmaBridge is your interactive platform for pharmacy education — structured courses,
+        realistic exams, and an AI study assistant to keep you on track.
+      </p>
+      <div class="flex justify-center space-x-4">
+        <a href="courses.html" class="bg-white text-blue-700 font-semibold px-6 py-3 rounded-lg hover:bg-blue-50 transition">
+          Browse Courses
+        </a>
+        <a href="register.html" id="heroCta" class="border border-blue-300 text-white font-semibold px-6 py-3 rounded-lg hover:bg-blue-600 transition">
+          Get Started Free
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Features Section ===== -->
+  <section class="flex-grow">
+    <div class="max-w-6xl mx-auto px-6 py-16">
+      <h2 class="text-3xl font-bold text-center mb-12">Everything You Need to Succeed</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Courses Card -->
+        <a href="courses.html" class="block bg-white border rounded-lg p-8 shadow hover:shadow-md transition">
+          <div class="text-4xl mb-4">📚</div>
+          <h3 class="text-xl font-bold mb-2 text-gray-900">Courses</h3>
+          <p class="text-gray-600">
+            Explore structured pharmacy courses covering pharmacology, therapeutics, clinical pharmacy,
+            and more — each broken into bite-sized lessons.
+          </p>
+        </a>
+
+        <!-- Exams Card -->
+        <a href="exams.html" class="block bg-white border rounded-lg p-8 shadow hover:shadow-md transition">
+          <div class="text-4xl mb-4">📝</div>
+          <h3 class="text-xl font-bold mb-2 text-gray-900">Exams</h3>
+          <p class="text-gray-600">
+            Test your knowledge with timed, multiple-choice exams designed to mirror real
+            licensing and board-style questions.
+          </p>
+        </a>
+
+        <!-- AI Assistant Card -->
+        <a href="ai-assistant.html" class="block bg-white border rounded-lg p-8 shadow hover:shadow-md transition">
+          <div class="text-4xl mb-4">🤖</div>
+          <h3 class="text-xl font-bold mb-2 text-gray-900">AI Assistant</h3>
+          <p class="text-gray-600">
+            Got a tricky concept? Ask the AI-powered study assistant for instant explanations,
+            drug interaction lookups, and study tips.
+          </p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Footer ===== -->
+  <footer class="bg-white border-t px-6 py-6">
+    <div class="max-w-6xl mx-auto text-center text-sm text-gray-500">
+      &copy; <span id="footerYear"></span> PharmaBridge. All rights reserved.
+    </div>
+  </footer>
+
+  <!-- ===== JavaScript: Auth State & Logout ===== -->
+  <script>
+    // Set current year in footer
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+    // Auth state
+    const token = localStorage.getItem('token');
+    const username = localStorage.getItem('username');
+
+    if (token && username) {
+      // Logged in
+      document.getElementById('userDisplay').textContent = `👋 ${username}`;
+      document.getElementById('userDisplay').style.display = '';
+      document.getElementById('dashboardLink').style.display = '';
+      document.getElementById('logoutBtn').style.display = '';
+
+      // Swap hero CTA to Dashboard
+      const heroCta = document.getElementById('heroCta');
+      heroCta.textContent = 'Go to Dashboard';
+      heroCta.href = 'dashboard.html';
+    } else {
+      // Logged out
+      document.getElementById('loginLink').style.display = '';
+      document.getElementById('registerLink').style.display = '';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('username');
+      window.location.href = 'index.html';
+    }
+  </script>
+
+</body>
+</html>
