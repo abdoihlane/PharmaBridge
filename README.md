@@ -1,285 +1,188 @@
 # 💊 PharmaBridge
 
-PharmaBridge is a full-stack web application designed to connect patients, pharmacies, and administrators through a modern digital platform. It streamlines medicine discovery, ordering, inventory management, and user authentication while providing an intuitive interface for every type of user.
+PharmaBridge is a lightweight full-stack web app for pharmacy learning. The project currently provides a polished static frontend for browsing pharmacy-related courses, taking timed exams, using a mock AI study assistant, and saving exam results for authenticated users.
+
+This repository is best understood as a prototype/educational platform rather than a production pharmacy marketplace.
 
 ---
 
-## 📖 Table of Contents
+## What the project does
 
-- Features
-- Tech Stack
-- Architecture
-- Installation
-- Environment Variables
-- Running the Project
-- Project Structure
-- User Roles
-- API Overview
-- Future Improvements
-- Contributors
-- License
+PharmaBridge includes:
+
+- a public landing page with course and exam navigation
+- user registration and login with JWT-based authentication
+- a dashboard that shows each user’s saved exam history
+- exam-taking pages with timed, scored quizzes
+- a simple mock AI assistant for study support
+- JSON-backed course and exam data
+- SQLite storage for user accounts and exam results
 
 ---
 
-# ✨ Features
+## Current features
 
-## Authentication
-- Secure user registration
-- User login with JWT authentication
-- Password hashing using bcrypt
-- Protected routes
-- Role-based authorization
+### Learning experience
+- Browse pharmacy-themed courses and lessons
+- Take multiple-choice exams with scoring and pass/fail logic
+- View exam history from a personal dashboard
+- Use a mock AI assistant for basic study questions
 
-## Pharmacy Management
-- Add medicines
-- Update medicine information
-- Delete medicines
-- Manage inventory
-- Search medicines
-
-## User Features
-- Browse available medicines
-- Search by name or category
-- View medicine details
-- Place orders
-- Track order history
-
-## Admin Features
-- Manage users
-- Manage pharmacies
-- Monitor inventory
-- View platform statistics
+### Authentication and persistence
+- Register a new account
+- Log in securely with a JWT token
+- Store exam results in a local SQLite database
+- Protect result routes with authentication middleware
 
 ---
 
-# 🛠 Tech Stack
-
-### Frontend
-- React
-- Vite
-- Tailwind CSS
-- Axios
+## Tech stack
 
 ### Backend
 - Node.js
 - Express.js
+- SQLite3
+- JSON Web Tokens (jsonwebtoken)
+- bcryptjs
+- dotenv
+- cors
 
-### Database
-- MongoDB
-- Mongoose
-
-### Authentication
-- JWT
-- bcrypt
-
----
-
-# 🏗 Architecture
-
-```
-Client (React)
-       │
-       ▼
-REST API (Express)
-       │
-       ▼
-Authentication Middleware
-       │
-       ▼
-Controllers
-       │
-       ▼
-MongoDB
-```
+### Frontend
+- Plain HTML, CSS, and JavaScript
+- Tailwind CSS via CDN
 
 ---
 
-# 🚀 Installation
+## Project structure
 
-Clone the repository
-
-```bash
-git clone https://github.com/yourusername/PharmaBridge.git
-```
-
-Move into the project
-
-```bash
-cd PharmaBridge
-```
-
-Install backend dependencies
-
-```bash
-cd backend
-npm install
-```
-
-Install frontend dependencies
-
-```bash
-cd ../frontend
-npm install
-```
-
----
-
-# 🔑 Environment Variables
-
-Create a `.env` file inside the backend directory.
-
-```env
-PORT=5000
-
-MONGO_URI=your_mongodb_connection
-
-JWT_SECRET=your_secret_key
-
-JWT_EXPIRES=7d
-```
-
----
-
-# ▶ Running the Project
-
-Start the backend
-
-```bash
-cd backend
-npm run dev
-```
-
-Start the frontend
-
-```bash
-cd frontend
-npm run dev
-```
-
-Open
-
-```
-http://localhost:5173
-```
-
----
-
-# 📂 Project Structure
-
-```
+```text
 PharmaBridge/
-
-├── backend/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── config/
-│   ├── utils/
-│   ├── app.js
-│   └── server.js
-│
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── context/
-│   │   ├── hooks/
-│   │   └── App.jsx
-│   │
-│   └── package.json
-│
+├── data/
+│   ├── courses.json
+│   └── exams.json
+├── middleware/
+│   └── auth.js
+├── public/
+│   ├── ai-assistant.html
+│   ├── courses.html
+│   ├── dashboard.html
+│   ├── exam-taking.html
+│   ├── exams.html
+│   ├── index.html
+│   ├── lesson.html
+│   ├── login.html
+│   └── register.html
+├── routes/
+│   ├── auth.js
+│   └── results.js
+├── database.js
+├── package.json
+├── server.js
 └── README.md
 ```
 
 ---
 
-# 👥 User Roles
+## Installation
 
-## Patient
-- Register and login
-- Browse medicines
-- Place orders
-- View order history
+Clone the repository and install dependencies:
 
-## Pharmacy
-- Manage medicine inventory
-- Update stock
-- Process customer orders
-
-## Administrator
-- Manage users
-- Manage pharmacies
-- Monitor platform activity
-
----
-
-# 📡 API Overview
-
-## Authentication
-
-```
-POST /api/auth/register
-POST /api/auth/login
-GET  /api/auth/profile
-```
-
-## Medicines
-
-```
-GET    /api/medicines
-GET    /api/medicines/:id
-POST   /api/medicines
-PUT    /api/medicines/:id
-DELETE /api/medicines/:id
-```
-
-## Orders
-
-```
-GET    /api/orders
-POST   /api/orders
-PUT    /api/orders/:id
+```bash
+git clone https://github.com/abdoihlane/PharmaBridge.git
+cd PharmaBridge
+npm install
 ```
 
 ---
 
-# 🔒 Security
+## Environment variables
 
-- JWT Authentication
-- Password Hashing
-- Protected Routes
-- Role-Based Authorization
-- Input Validation
-- Error Handling
+The server uses `dotenv` and expects a JWT secret for authentication.
 
----
+Create a `.env` file in the project root:
 
-# 📈 Future Improvements
+```env
+PORT=5000
+JWT_SECRET=your-secret-key
+```
 
-- Online payment integration
-- Real-time inventory updates
-- Prescription upload
-- Notifications
-- Delivery tracking
-- Mobile application
-- Analytics dashboard
+If `JWT_SECRET` is not set, authentication will not work reliably.
 
 ---
 
-# 🤝 Contributors
+## Running the app
 
-- Abderrahmane Habibi
-- PharmaBridge Team
+Start the server:
+
+```bash
+npm start
+```
+
+Then open:
+
+```text
+http://localhost:5000
+```
+
+The app serves the static frontend from the `public` folder and exposes API routes under `/api`.
 
 ---
 
-# 📄 License
+## API overview
 
-This project was developed for educational purposes.
+### Authentication
+- `POST /api/auth/register`
+  - Registers a new user
+- `POST /api/auth/login`
+  - Authenticates a user and returns a JWT token
+
+### Results
+- `POST /api/results`
+  - Saves an exam result for the authenticated user
+- `GET /api/results`
+  - Returns the authenticated user’s saved exam history
+
+---
+
+## Data files
+
+The app loads course and exam content from:
+
+- `data/courses.json`
+- `data/exams.json`
+
+Exam results are stored in a local SQLite database file created automatically as `pharma.db`.
+
+---
+
+## Notes about the current version
+
+This version is a functional prototype with the following characteristics:
+
+- no real AI API integration yet
+- no payment or inventory management system
+- no full admin panel or multi-role backend
+- no production-grade database or deployment setup
+
+It is well suited for demonstration, learning, and further expansion.
+
+---
+
+## Future improvements
+
+Possible next steps include:
+
+- connect the AI assistant to a real LLM API
+- add more courses and richer lesson content
+- support more exam types and question banks
+- add user profiles and role-based access
+- introduce a proper backend database and deployment workflow
+
+---
+
+## License
+
+This project is provided for educational and demo purposes.
 
 ```
 
