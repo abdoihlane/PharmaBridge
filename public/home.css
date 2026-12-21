@@ -1,0 +1,44 @@
+.wrap {width:min(1080px,92%);margin:auto}
+header {background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap,.actions,.brand,.row,.heading {display:flex;align-items:center;gap:var(--s3)}
+header .wrap,.heading {justify-content:space-between}
+header .wrap {padding-block:var(--s3);flex-wrap:wrap}
+.brand {font-size:1.25rem;font-weight:750;letter-spacing:-.04em;gap:8px}
+.brand svg {width:36px;height:36px;color:var(--on-primary);background:var(--primary);padding:6px;border-radius:10px}
+.actions {gap:var(--s2);flex-wrap:wrap}
+#theme {color:var(--muted)}
+[data-theme=dark] .moon,[data-theme=light] .sun {display:none}
+.intro {background:var(--tint);border-radius:var(--radius);display:flex;align-items:center;justify-content:space-between;margin-block:clamp(20px,4vw,48px) var(--s6);padding:clamp(20px,3vw,40px);gap:var(--s4)}
+.intro p {margin-top:var(--s3);max-width:49ch;color:var(--ink)}
+.eyebrow {text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;font-weight:750;color:var(--primary);margin-bottom:var(--s2)}
+.art {width:29%;height:auto;color:var(--primary);stroke-width:2.3}
+.grid {display:grid;grid-template-columns:1.5fr 1fr;gap:var(--s5);padding-bottom:var(--s6)}
+.heading {margin-bottom:var(--s3);min-height:44px}
+.heading a {font-size:var(--small);color:var(--primary)}
+.row {padding:var(--s5);color:var(--ink);text-decoration:none;gap:var(--s4)}
+.row+.row {border-top:1px solid var(--line)}
+.row:hover strong,.row:focus-visible strong {color:var(--primary);text-decoration:underline;text-underline-offset:4px}
+.row::after {content:"";width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto;flex:none}
+.row strong,.row small {display:block}
+.row small {margin-top:4px}
+.row>svg {color:var(--primary);align-self:flex-start;margin-top:2px}
+#courses .row>svg {background:var(--tint);padding:11px;width:46px;height:46px;border-radius:12px;margin:0}
+#courses .row:nth-child(even)>svg {color:var(--accent);background:var(--violet)}
+#courses .row {padding-block:var(--s6)}
+.term {font-size:var(--small);color:var(--muted);display:block;margin-bottom:4px}
+#courses strong {font-size:1.125rem}
+@media(max-width:850px) {
+  .grid {grid-template-columns:1fr}
+  .row,#courses .row {padding:18px 16px;gap:12px}
+}
+@media(max-width:560px) {
+  .art {display:none}
+  .intro {margin-bottom:20px}
+  header .wrap {gap:4px}
+  .brand {font-size:1rem;gap:5px}
+  .brand svg {width:28px;height:28px;padding:4px}
+  .actions {gap:0;font-size:.875rem}
+  .actions .button {padding-inline:7px}
+  #courses .row>svg {width:36px;height:36px;padding:7px}
+  .heading {margin-bottom:5px}
+}
