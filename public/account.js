@@ -4,9 +4,27 @@ const username = document.querySelector('#username');
 const reveal = document.querySelector('#reveal');
 const message = document.querySelector('#message');
 const submit = form.querySelector('[type=submit]');
+function clearFeedback() {
+  message.className = '';
+  message.textContent = '';
+  for (const field of [username, password]) {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+}
+function correct(field, text) {
+  message.textContent = text;
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', 'message');
+  field.focus();
+  field.select();
+}
+form.addEventListener('input', clearFeedback);
+reveal.setAttribute('aria-label', 'Show password');
 reveal.onclick = () => {
   password.type = password.type === 'password' ? 'text' : 'password';
   reveal.textContent = password.type === 'text' ? 'Hide' : 'Show';
+  reveal.setAttribute('aria-label', reveal.textContent + ' password');
 };
 const params = new URLSearchParams(location.search);
 const progress = params.get('next') === 'progress';
@@ -24,13 +42,10 @@ if (params.has('created')) {
 form.onsubmit = async event => {
   event.preventDefault();
   if (submit.disabled) return;
-  message.className = '';
-  message.textContent = '';
-  if (!username.value.trim()) {
-    message.textContent = 'Enter a username.';
-    username.focus();
-    return;
-  }
+  clearFeedback();
+  if (!username.value.trim()) return correct(username, 'Enter a username.');
+  const label = submit.textContent;
+  submit.textContent = form.dataset.action === 'register' ? 'Creating account…' : 'Logging in…';
   submit.disabled = true;
   try {
     const res = await fetch('/api/auth/' + form.dataset.action, {
@@ -40,8 +55,9 @@ form.onsubmit = async event => {
     });
     const data = await res.json();
     if (!res.ok) {
-      message.textContent = res.status === 409 ? 'Username already taken. Try another.'
-        : res.status === 401 ? 'Check your username and password.' : 'Could not complete your request. Try again.';
+      if (res.status === 409) return correct(username, 'That username is taken. Choose another or log in.');
+      if (res.status === 401) return correct(password, 'Check your username and password, then try again.');
+      message.textContent = 'Could not complete your request. Please try again.';
       return;
     }
     if (form.dataset.action === 'register') {
@@ -54,6 +70,7 @@ form.onsubmit = async event => {
   } catch {
     message.textContent = 'Unable to sign in or register. Check your connection and browser storage.';
   } finally {
+    submit.textContent = label;
     submit.disabled = false;
   }
 };

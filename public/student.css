@@ -25,3 +25,11 @@
  .signup form {margin:0;border-top:none;border-left:1px solid var(--line);padding:0 0 0 34px}
  .signup section {background:url(grid.svg) bottom left/12px 12px repeat-x;padding-bottom:32px;align-self:start}
 }
+.control[aria-invalid=true] {border:2px solid var(--danger)}
+.account,.finder {line-height:1.65}
+.account h1,.finder h1 {font-size:clamp(2rem,3.6vw,2.8rem)}
+.finder label {font-weight:600}
+@media(max-width:420px){
+ .search {flex-direction:column}
+ .account {margin-top:10px}
+}

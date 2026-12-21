@@ -10,7 +10,11 @@ document.querySelectorAll('#prompts button').forEach(button => {
 form.onsubmit = async event => {
   event.preventDefault();
   const query = field.value.trim();
-  if (!query) return field.focus();
+  if (!query) {
+    field.value = '';
+    field.reportValidity();
+    return;
+  }
   field.value = '';
   const response = document.createElement('section');
   const label = document.createElement('strong');
@@ -20,8 +24,12 @@ form.onsubmit = async event => {
   log.append(response);
   const id = /\b(pharmacology|receptors?|agonists?|antagonists?)\b/i.test(query) ? 's2'
     : /\b(chemistry|atoms?|bonding|aspirin)\b/i.test(query) ? 's1' : null;
+  const browse = document.createElement('a');
+  browse.href = 'courses.html';
+  browse.textContent = 'Browse all courses →';
   if (!id) {
-    reply.textContent = 'No match. Try chemistry or pharmacology.';
+    reply.textContent = 'Try a keyword like chemistry or pharmacology.';
+    response.append(browse);
   } else {
     reply.textContent = 'Finding lessons…';
     try {
@@ -35,7 +43,19 @@ form.onsubmit = async event => {
         response.append(link);
       }
     } catch {
-      reply.textContent = 'Lessons unavailable. Try the course index.';
+      reply.textContent = 'Could not load lessons.';
+      const retry = document.createElement('button');
+      retry.className = 'button quiet';
+      retry.textContent = 'Try again';
+      retry.onclick = () => {
+        const draft = field.value;
+        field.value = query;
+        response.remove();
+        form.requestSubmit();
+        field.value = draft;
+        field.focus();
+      };
+      response.append(retry, browse);
     }
   }
   log.scrollTop = log.scrollHeight;
