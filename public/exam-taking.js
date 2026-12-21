@@ -174,11 +174,45 @@ function showResult(result) {
   document.getElementById('result-card').classList.remove('hidden');
   const heading = document.querySelector('#result-heading');
   heading.textContent = result.passed ? '✓ Passed' : 'Below passing score';
+  document.querySelector('#result-title').textContent = result.examTitle;
   heading.focus();
   document.querySelector('#result-score').textContent = result.score + '%';
   document.querySelector('#result-detail').textContent = result.correct + ' of ' + result.total + ' correct · Pass at ' + result.passingScore + '%';
   document.querySelector('#result-save-note').textContent = result.saved ? 'Saved to your exam history.' : 'Guest practice. Log in before your next attempt to save progress.';
   document.querySelector('#review').hidden = !result.saved;
+  if (result.topics?.length) renderTopics(result.topics);
+}
+
+// Topic totals come from the scored attempt. The catalog only supplies labels.
+async function renderTopics(topics) {
+  const list = document.querySelector('#topic-results');
+  const links = new Map();
+  for (const topic of topics) {
+    const row = document.createElement('a');
+    row.className = 'row';
+    row.href = 'lesson.html?id=' + encodeURIComponent(topic.lessonId);
+    const title = document.createElement('strong');
+    title.textContent = 'Lesson ' + topic.lessonId;
+    const count = document.createElement('small');
+    count.textContent = topic.correct + ' / ' + topic.total + ' correct';
+    const text = document.createElement('span');
+    text.append(title, count);
+    row.append(text);
+    list.append(row);
+    links.set(topic.lessonId, title);
+  }
+  document.querySelector('#breakdown').hidden = false;
+  try {
+    const response = await fetch('/data/courses.json');
+    if (!response.ok) return;
+    const { courses } = await response.json();
+    for (const lesson of courses.flatMap(course => course.lessons)) {
+      const title = links.get(lesson.id);
+      if (title) title.textContent = lesson.title;
+    }
+  } catch {
+    // Keep the lesson IDs and counts visible if the catalog is unavailable.
+  }
 }
 
 /* ── Helpers ── */
