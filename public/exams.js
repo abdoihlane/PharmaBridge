@@ -10,11 +10,11 @@ fetch('/api/exams').then(res => {
   for (const exam of exams) {
     const entry = document.createElement('section');
     entry.className = 'rule line';
-    entry.innerHTML = '<div class="stack"><h2></h2><p></p><strong></strong></div><a class="button">Start or resume →</a>';
+    entry.innerHTML = '<div class="stack"><h2></h2><p></p><strong></strong></div><a class="button"></a>';
     entry.querySelector('h2').textContent = exam.title;
     entry.querySelector('p').textContent = exam.description;
     entry.querySelector('strong').textContent = exam.duration + ' min · ' + exam.questionCount + ' questions · Pass at ' + exam.passingScore + '%';
-    entry.querySelector('a').href = 'exam-taking.html?id=' + encodeURIComponent(exam.id);
+    quizAction(entry.querySelector('a'), exam.id);
     catalog.append(entry);
   }
 }).catch(() => {

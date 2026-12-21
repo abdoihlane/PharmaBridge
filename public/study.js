@@ -45,7 +45,8 @@ async function quizInfo(parent, id) {
     add(box, 'h2', exam.title);
     add(box, 'p', exam.description);
     add(box, 'p', exam.questionCount + ' questions · ' + exam.duration + ' min · Pass at ' + exam.passingScore + '%');
-    link(box, 'Start or resume timed quiz →', 'exam-taking.html?id=' + encodeURIComponent(id), 'button');
+    add(box, 'small', 'The timer keeps running if you leave. Return in this tab to resume.');
+    quizAction(add(box, 'a', '', 'button'), id);
   } catch {
     box.textContent = 'Quiz details unavailable. ';
     link(box, 'Browse practice', 'exams.html');

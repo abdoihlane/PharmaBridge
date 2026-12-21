@@ -5,15 +5,14 @@ const token = localStorage.getItem('token');
 const headers = { 'Content-Type': 'application/json' };
 if (token) headers.Authorization = 'Bearer ' + token;
 const examId = new URLSearchParams(location.search).get('id');
-const draftKey = 'pharmabridge-attempt:' + JSON.stringify([token ? localStorage.getItem('username') : null, examId]);
+const draftKey = quizDraftKey(examId);
 const button = document.getElementById('submit-btn');
 const status = document.getElementById('submit-status');
 
 (async function init() {
   if (!examId) return showError('Select an exam from the catalog first.');
   try {
-    let draft;
-    try { draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch {}
+    const draft = readQuizDraft(examId);
     const res = draft?.attemptId
       ? await fetch('/api/exams/attempts/' + encodeURIComponent(draft.attemptId), { headers })
       : await fetch('/api/exams/' + encodeURIComponent(examId) + '/attempts', { method: 'POST', headers });
