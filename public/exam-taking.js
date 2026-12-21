@@ -1,0 +1,189 @@
+
+let exam, attempt, deadline, timerInterval, payload, pending = false;
+const userAnswers = {};
+const token = localStorage.getItem('token');
+const headers = { 'Content-Type': 'application/json' };
+if (token) headers.Authorization = 'Bearer ' + token;
+const examId = new URLSearchParams(location.search).get('id');
+const draftKey = 'pharmabridge-attempt:' + JSON.stringify([token ? localStorage.getItem('username') : null, examId]);
+const button = document.getElementById('submit-btn');
+const status = document.getElementById('submit-status');
+
+(async function init() {
+  if (!examId) return showError('Select an exam from the catalog first.');
+  try {
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch {}
+    const res = draft?.attemptId
+      ? await fetch('/api/exams/attempts/' + encodeURIComponent(draft.attemptId), { headers })
+      : await fetch('/api/exams/' + encodeURIComponent(examId) + '/attempts', { method: 'POST', headers });
+    if (res.status === 401 || res.status === 403) {
+      localStorage.removeItem('token');
+      clearDraft();
+      return showError('Your session expired. Sign in again or return to the catalog to practice as a guest.');
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 404 || res.status === 410) clearDraft();
+      throw new Error(data.error || 'Could not start the exam.');
+    }
+    if (data.result) {
+      document.getElementById('loading').classList.add('hidden');
+      return showResult(data.result);
+    }
+    attempt = data;
+    Object.assign(userAnswers, draft?.answers);
+    exam = attempt.exam;
+    const timing = performance.now();
+    deadline = timing + Math.max(0, attempt.expiresAt - attempt.serverTime);
+    document.title = exam.title + ' | PharmaBridge';
+    renderExam();
+    saveDraft();
+    timerInterval = setInterval(updateTimerDisplay, 250);
+    updateTimerDisplay();
+  } catch (err) {
+    showError(err.message);
+  }
+})();
+
+/* ── Render ── */
+function renderExam() {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('exam-container').classList.remove('hidden');
+
+  document.getElementById('exam-title').textContent = exam.title;
+  document.getElementById('exam-desc').textContent = exam.description;
+  document.getElementById('exam-question-count').textContent = exam.questions.length + ' questions';
+  document.getElementById('exam-duration').textContent = exam.duration + ' min';
+  document.getElementById('exam-passing').textContent = 'Pass: ' + exam.passingScore + '%';
+
+  const form = document.getElementById('questions-form');
+  form.innerHTML = '';
+
+  exam.questions.forEach((q, idx) => {
+    const card = document.createElement('fieldset');
+    card.className = 'question';
+    card.id = 'question-card-' + idx;
+
+    let optionsHtml = '';
+    q.options.forEach((opt, oi) => {
+      const inputId = 'q' + idx + '_o' + oi;
+      optionsHtml += `
+        <label for="${inputId}">
+        <input type="radio" id="${inputId}" name="q${idx}" value="${oi}"
+          ${userAnswers[idx] === oi ? 'checked' : ''} onchange="selectAnswer(${idx}, ${oi})">
+        <span>${escapeHtml(opt)}</span>
+      </label>`;
+    });
+    card.innerHTML = `
+      <legend><span class="term">Question ${idx + 1}</span>${escapeHtml(q.question)}</legend>
+      ${optionsHtml}`;
+    form.appendChild(card);
+  });
+  updateCount();
+}
+
+function updateCount() {
+  const missing = exam.questions.findIndex((_,i) => userAnswers[i] == null);
+  const count = exam.questions.filter((_,i) => userAnswers[i] != null).length;
+  document.querySelector('#count').textContent = count + ' of ' + exam.questions.length + ' answered';
+  const jump = document.querySelector('#jump');
+  jump.disabled = missing < 0;
+  jump.textContent = missing < 0 ? 'All answered' : 'First blank · Q' + (missing+1);
+  jump.onclick = () => {
+    const field = document.getElementById('question-card-' + missing);
+    field.querySelector('input').focus({preventScroll:true});
+    field.scrollIntoView({block:'start'});
+  };
+  status.textContent = missing < 0 ? 'Ready to submit.' : (exam.questions.length-count) + ' unanswered. You can still submit.';
+}
+
+function selectAnswer(questionIndex, optionIndex) {
+  userAnswers[questionIndex] = optionIndex;
+  updateCount();
+  saveDraft();
+}
+
+function saveDraft() {
+  try { sessionStorage.setItem(draftKey, JSON.stringify({ attemptId: attempt.attemptId, answers: userAnswers })); } catch {}
+}
+
+function clearDraft() {
+  try { sessionStorage.removeItem(draftKey); } catch {}
+}
+
+function updateTimerDisplay() {
+  const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+  const display = [Math.floor(seconds / 60), seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':');
+  const el = document.getElementById('timer');
+  el.textContent = display;
+  if (seconds <= 60) el.classList.add('urgent');
+  if (!seconds) {
+    clearInterval(timerInterval);
+    if (!payload) {
+      button.disabled = true;
+      status.textContent = 'Time is up. Return to the catalog to start a new attempt.';
+    }
+  }
+}
+
+async function submitExam() {
+  if (pending || (!payload && performance.now() >= deadline)) return;
+  if (!payload) {
+    payload = JSON.stringify({ answers: exam.questions.map((_, i) => userAnswers[i] ?? null) });
+    document.querySelectorAll('#questions-form input').forEach(input => { input.disabled = true; });
+  }
+  document.querySelector('#jump').disabled = true;
+  pending = true;
+  button.disabled = true;
+  status.textContent = 'Submitting your answers…';
+
+  try {
+    const res = await fetch('/api/exams/attempts/' + encodeURIComponent(attempt.attemptId) + '/submit', {
+      method: 'POST', headers, body: payload,
+    });
+    const data = await res.json();
+    if (!res.ok && res.status >= 400 && res.status < 500) {
+      status.textContent = res.status === 401 || res.status === 403
+        ? 'Your session expired. Sign in again and start a new attempt.' : data.error;
+      return;
+    }
+    if (!res.ok) throw new Error('Submission not confirmed.');
+    clearInterval(timerInterval);
+    showResult(data);
+  } catch {
+    status.textContent = 'Submission not confirmed. Retry to check the same attempt without creating a duplicate.';
+    button.textContent = 'Retry submission';
+    button.disabled = false;
+  } finally {
+    pending = false;
+  }
+}
+
+function showResult(result) {
+  clearDraft();
+  document.getElementById('exam-container').classList.add('hidden');
+  document.getElementById('result-card').classList.remove('hidden');
+  const heading = document.querySelector('#result-heading');
+  heading.textContent = result.passed ? '✓ Passed' : 'Below passing score';
+  heading.focus();
+  document.querySelector('#result-score').textContent = result.score + '%';
+  document.querySelector('#result-detail').textContent = result.correct + ' of ' + result.total + ' correct · Pass at ' + result.passingScore + '%';
+  document.querySelector('#result-save-note').textContent = result.saved ? 'Saved to your exam history.' : 'Guest practice. Log in before your next attempt to save progress.';
+  document.querySelector('#review').hidden = !result.saved;
+}
+
+/* ── Helpers ── */
+function showError(msg) {
+  document.getElementById('loading').classList.add('hidden');
+  const el = document.getElementById('error');
+  el.classList.remove('hidden');
+  document.getElementById('error-msg').textContent = msg;
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(str));
+  return d.innerHTML;
+}
