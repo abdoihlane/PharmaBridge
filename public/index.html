@@ -9,55 +9,25 @@
   <link rel="stylesheet" href="home.css">
 </head>
 <body>
-  <svg hidden aria-hidden="true" style="display:none">
-    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 0 5-2 10 0V5q-5-2-10 1v14"/></symbol>
-  </svg>
-  <header>
-    <div class="wrap">
-      <div class="brand">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15q3-2 5 0t5 0"/></svg>
-        Pharma Lab
-      </div>
-      <div class="actions">
-        <button class="button quiet" id="theme" aria-label="Dark mode" title="Toggle dark mode">
-          <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
-          <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
-        </button>
-        <a class="button quiet" id="login" href="login.html">Log in</a>
-        <a class="button" id="register" href="register.html">Register</a>
-        <button class="button quiet" id="logout" hidden>Log out</button>
-      </div>
-    </div>
-  </header>
+  <script src="shell.js"></script>
   <main class="wrap">
-    <section class="intro">
-      <div>
-        <div class="eyebrow">Study desk</div>
-        <h1 id="welcome">What will you study today?</h1>
-        <p id="note">Explore a lesson or try a timed quiz as a guest. Log in before starting a quiz to save your results.</p>
+    <section class="desk appear">
+      <div class="stack">
+        <div class="kicker">Pharmacy field notes</div>
+        <h1 id="welcome">Study desk</h1>
+        <p id="note">Read the lessons and try timed quizzes as a guest. Log in before a quiz to save your scores.</p>
+        <div class="links"><a class="button" id="next" href="courses.html">Browse courses →</a><a href="exams.html">Practice</a></div>
       </div>
-      <svg class="art" aria-hidden="true" viewBox="0 0 290 146">
-        <ellipse cx="148" cy="132" rx="126" ry="9" fill="currentColor" opacity=".09" stroke="none"/>
-        <path d="M12 131h264M86 16h42m-35 0v42l-36 59q-7 14 9 14h84q13 0 6-14l-35-59V16"/>
-        <path d="M78 89q15-8 30 0t29 0l18 30q6 11-7 11H66q-13 0-8-11Z" fill="currentColor" fill-opacity=".21"/>
-        <path d="M95 31h11M95 44h6m-6 13h11m-24 47h9m-15 11h9"/>
-        <circle cx="116" cy="110" r="5"/><circle cx="101" cy="77" r="3"/>
-        <g stroke="var(--accent)">
-          <path d="M170 56h76l-6 9v59q0 7-8 7h-48q-8 0-8-7V65Z"/>
-          <path d="M177 85h62v39q0 6-7 6h-48q-7 0-7-6Z" fill="var(--accent)" fill-opacity=".16"/>
-          <path d="M200 116l30-99m-2 57h11m-7 12h7m-11 12h11m-7 12h7"/>
-        </g>
-        <path d="M40 37v16m-8-8h16m115-28v10m-5-5h10m93 59v12m-6-6h12"/>
-      </svg>
+      <figure class="photo"><img src="desk.webp" alt=""></figure>
     </section>
-    <div class="grid">
+    <div class="split">
       <section>
-        <div class="heading"><h2>Courses</h2><a class="button quiet" href="courses.html">All courses →</a></div>
-        <div class="surface" id="courses" aria-live="polite"><p class="status">Loading courses…</p></div>
+        <div class="line"><h2>Courses</h2><a href="courses.html">Full index</a></div>
+        <div id="courses" aria-live="polite"><p class="status">Loading courses…</p></div>
       </section>
       <section>
-        <div class="heading"><h2>Study tools</h2></div>
-        <div class="surface">
+        <div class="line"><h2>Study tools</h2></div>
+        <div>
           <a class="row" href="exams.html">
             <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m0 8 3-4m3-2 2-2"/></svg>
             <span><strong>Practice</strong><small>Choose a timed quiz.</small></span>
