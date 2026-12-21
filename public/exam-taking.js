@@ -121,11 +121,17 @@ function updateTimerDisplay() {
   if (seconds <= 60) el.classList.add('urgent');
   if (!seconds) {
     clearInterval(timerInterval);
-    if (!payload) {
-      button.disabled = true;
-      status.textContent = 'Time is up. Return to the catalog to start a new attempt.';
-    }
+    // A pending or uncertain submission can still recover the original result.
+    if (!payload) expireAttempt();
   }
+}
+
+function expireAttempt() {
+  clearInterval(timerInterval);
+  clearDraft();
+  document.querySelector('#exam-container').classList.add('hidden');
+  showError('Time is up. This attempt was not scored. Return to practice to start again.');
+  document.querySelector('#error a').focus();
 }
 
 async function submitExam() {
@@ -144,6 +150,7 @@ async function submitExam() {
       method: 'POST', headers, body: payload,
     });
     const data = await res.json();
+    if (res.status === 410) return expireAttempt();
     if (!res.ok && res.status >= 400 && res.status < 500) {
       status.textContent = res.status === 401 || res.status === 403
         ? 'Your session expired. Sign in again and start a new attempt.' : data.error;
