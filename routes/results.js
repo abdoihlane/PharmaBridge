@@ -1,40 +1,52 @@
 const express = require('express');
-const db = require('../database.js');
-const auth = require('../middleware/auth.js');
+const auth = require('../middleware/auth');
+const { all, asyncRoute } = require('../lib/sqlite');
+const { courses } = require('../data/courses.json');
 const router = express.Router();
 
-// Save exam result (POST)
-router.post('/', auth, (req, res) => {
-  const { examId, examTitle, score, totalQuestions, passed } = req.body;
+router.use(auth);
 
-  if (!examId || score === undefined || !totalQuestions) {
-    return res.status(400).json({ error: 'Missing required fields' });
+router.post('/', (req, res) => {
+  res.status(405).set('Allow', 'GET').json({ error: 'Submit answers through an exam attempt instead' });
+});
+
+router.get('/', asyncRoute(async (req, res) => {
+  const [legacy, attempts] = await Promise.all([
+    all(`SELECT id, exam_id, exam_title, score, total_questions, passed,
+                strftime('%Y-%m-%dT%H:%M:%fZ', submitted_at) AS submitted_at
+         FROM exam_results WHERE user_id = ?`, req.userId),
+    all(`SELECT id, result_json FROM exam_attempts
+         WHERE user_id = ? AND submitted_at IS NOT NULL`, req.userId),
+  ]);
+  const scored = attempts.map(({ id, result_json }) => {
+    const r = JSON.parse(result_json);
+    return {
+      id, exam_id: r.examId, exam_title: r.examTitle, score: r.score,
+      correct_count: r.correct, total_questions: r.total, passed: r.passed,
+      submitted_at: r.submittedAt, verified: true,
+    };
+  });
+  res.json([...scored, ...legacy.map(row => ({ ...row, verified: false }))]
+    .sort((a, b) => (b.submitted_at || '').localeCompare(a.submitted_at || '')));
+}));
+
+router.get('/progress', asyncRoute(async (req, res) => {
+  const rows = await all(`SELECT result_json FROM exam_attempts
+       WHERE user_id = ? AND submitted_at IS NOT NULL`, req.userId);
+  const totals = new Map();
+  for (const { result_json } of rows) {
+    for (const { lessonId, correct, total } of JSON.parse(result_json).topics) {
+      const counts = totals.get(lessonId) || { correct: 0, total: 0 };
+      counts.correct += correct;
+      counts.total += total;
+      totals.set(lessonId, counts);
+    }
   }
-
-  db.run(
-    `INSERT INTO exam_results (user_id, exam_id, exam_title, score, total_questions, passed)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [req.userId, examId, examTitle, score, totalQuestions, passed ? 1 : 0],
-    function (err) {
-      if (err) return res.status(500).json({ error: err.message });
-      res.status(201).json({ message: 'Result saved', resultId: this.lastID });
-    }
-  );
-});
-
-// Get user's past results (GET)
-router.get('/', auth, (req, res) => {
-  db.all(
-    `SELECT id, exam_id, exam_title, score, total_questions, passed, submitted_at
-     FROM exam_results
-     WHERE user_id = ?
-     ORDER BY submitted_at DESC`,
-    [req.userId],
-    (err, rows) => {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json(rows);
-    }
-  );
-});
+  const topics = courses.flatMap(course => course.lessons.map(lesson => {
+    const counts = totals.get(lesson.id) || { correct: 0, total: 0 };
+    return { lessonId: lesson.id, title: lesson.title, ...counts };
+  }));
+  res.json({ attempts: rows.length, topics });
+}));
 
 module.exports = router;

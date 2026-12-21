@@ -6,9 +6,61 @@
       "description": "Introduction to basic chemistry concepts",
       "color": "blue",
       "lessons": [
-        { "id": "s1-l1", "title": "Introduction to Chemistry", "duration": "45 min" },
-        { "id": "s1-l2", "title": "Drug Nomenclature", "duration": "30 min" },
-        { "id": "s1-l3", "title": "Chemical Bonding in Drugs", "duration": "50 min" }
+        {
+          "id": "s1-l1",
+          "title": "Introduction to Chemistry",
+          "duration": "3 min",
+          "goals": [
+            "Atomic number",
+            "Atoms and ions"
+          ],
+          "paragraphs": [
+            "The atomic number is the number of protons in an atom’s nucleus. It identifies the element: carbon has six protons, so its atomic number is 6.",
+            "The mass number counts protons plus neutrons. Carbon-12 and carbon-13 are both carbon because both have six protons. They have different numbers of neutrons.",
+            "A neutral atom has as many electrons as protons. Adding or removing electrons changes the charge, not the element."
+          ],
+          "source": {
+            "title": "OpenStax · Atomic Structure and Symbolism",
+            "url": "https://openstax.org/books/chemistry-2e/pages/2-3-atomic-structure-and-symbolism"
+          },
+          "examId": "chem-midterm"
+        },
+        {
+          "id": "s1-l2",
+          "title": "Drug Nomenclature",
+          "duration": "3 min",
+          "goals": [
+            "Common and systematic names",
+            "Reading structural names"
+          ],
+          "paragraphs": [
+            "One compound can have several names. Aspirin is a common name for acetylsalicylic acid. Its systematic name is 2-acetyloxybenzoic acid.",
+            "In that name, benzoic acid is the parent structure. The 2 indicates that an acetyloxy group is attached to the neighboring ring carbon. Salicylic acid has a hydroxy group at that position instead."
+          ],
+          "source": {
+            "title": "NIH PubChem · Aspirin",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/acetyl-salicylic-acid"
+          },
+          "examId": "chem-midterm"
+        },
+        {
+          "id": "s1-l3",
+          "title": "Chemical Bonding in Drugs",
+          "duration": "3 min",
+          "goals": [
+            "Covalent bonding",
+            "Identifying an alcohol group"
+          ],
+          "paragraphs": [
+            "A covalent bond forms when atoms share electrons. If the atoms attract those electrons unequally, the bond can be polar.",
+            "An alcohol contains a hydroxyl group (−OH) bonded to a saturated carbon. For example, ethanol can be written CH₃CH₂OH. A carboxylic acid instead has a carboxyl group (−COOH)."
+          ],
+          "source": {
+            "title": "OpenStax · Alcohols and Ethers",
+            "url": "https://openstax.org/books/chemistry-2e/pages/20-2-alcohols-and-ethers"
+          },
+          "examId": "chem-midterm"
+        }
       ]
     },
     {
@@ -17,8 +69,42 @@
       "description": "Study of drug actions and mechanisms",
       "color": "green",
       "lessons": [
-        { "id": "s2-l1", "title": "Introduction to Pharmacology", "duration": "40 min" },
-        { "id": "s2-l2", "title": "Receptor Theory", "duration": "35 min" }
+        {
+          "id": "s2-l1",
+          "title": "Introduction to Pharmacology",
+          "duration": "3 min",
+          "goals": [
+            "Pharmacokinetics vs. pharmacodynamics",
+            "The ADME model"
+          ],
+          "paragraphs": [
+            "Pharmacokinetics asks what the body does to a drug: how it is absorbed, distributed, metabolized, and excreted (ADME). These processes influence how concentration changes over time.",
+            "Pharmacodynamics asks what the drug does to the body. A receptor response is usually a pharmacodynamics question; a concentration curve over time is usually a pharmacokinetics question."
+          ],
+          "source": {
+            "title": "Open RN · Pharmacokinetics and Pharmacodynamics",
+            "url": "https://www.ncbi.nlm.nih.gov/books/NBK595006/"
+          },
+          "examId": "pharm-practice"
+        },
+        {
+          "id": "s2-l2",
+          "title": "Receptor Theory",
+          "duration": "3 min",
+          "goals": [
+            "Agonists and antagonists",
+            "Binding vs. activation"
+          ],
+          "paragraphs": [
+            "A receptor is a target that can respond to a bound molecule. In a simple receptor model, an agonist binds and activates a receptor.",
+            "An antagonist can bind without activating the receptor, thereby reducing an agonist’s effect. Affinity describes binding, while efficacy describes the ability to activate the receptor."
+          ],
+          "source": {
+            "title": "Open RN · Pharmacokinetics and Pharmacodynamics",
+            "url": "https://www.ncbi.nlm.nih.gov/books/NBK595006/"
+          },
+          "examId": "pharm-practice"
+        }
       ]
     }
   ]

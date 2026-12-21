@@ -21,46 +21,73 @@
     <div class="max-w-3xl mx-auto bg-white border rounded-lg p-8">
       <h1 id="lessonHeading" class="text-2xl font-bold mb-4">Loading...</h1>
       <div id="lessonContent" class="prose text-gray-700">
-        <p class="text-gray-500">Content will appear here. (Replace with real lesson data later.)</p>
-        <p class="mt-4 text-sm bg-yellow-50 p-4 border-l-4 border-yellow-400">📌 <strong>Placeholder:</strong> You can add HTML or Markdown content for each lesson in the JSON file.</p>
+        <p class="text-gray-500">Loading lesson…</p>
       </div>
       <a href="courses.html" class="mt-6 inline-block text-blue-600">← Back to courses</a>
     </div>
   </main>
 
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const lessonId = params.get('id');
+    const params = new URLSearchParams(location.search);
+    const heading = document.getElementById('lessonHeading');
+    const content = document.getElementById('lessonContent');
 
-    if (lessonId) {
-      fetch('/data/courses.json')
-        .then(res => res.json())
-        .then(data => {
-          let found = null;
-          for (const course of data.courses) {
-            const lesson = course.lessons.find(l => l.id === lessonId);
-            if (lesson) {
-              found = { lesson, course };
-              break;
-            }
-          }
-          if (found) {
-            document.getElementById('lessonTitle').textContent = found.lesson.title;
-            document.getElementById('lessonHeading').textContent = found.lesson.title;
-            // For now, placeholder content. You can later add a 'content' field in JSON.
-            document.getElementById('lessonContent').innerHTML = `
-              <p><strong>Course:</strong> ${found.course.title}</p>
-              <p><strong>Duration:</strong> ${found.lesson.duration}</p>
-              <hr class="my-4" />
-              <p>👩‍🔬 <em>Full lesson content goes here. You can store it as HTML in the JSON or load from separate files.</em></p>
-            `;
-          } else {
-            document.getElementById('lessonHeading').textContent = 'Lesson not found';
-          }
-        });
-    } else {
-      document.getElementById('lessonHeading').textContent = 'No lesson selected';
+    function append(tag, text, parent = content) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
     }
+
+    function link(text, url, parent = content) {
+      const el = append('a', text, parent);
+      el.href = url;
+      el.className = 'text-blue-700 underline';
+      return el;
+    }
+
+    (async () => {
+      try {
+        const res = await fetch('/data/courses.json');
+        if (!res.ok) throw new Error();
+        const { courses } = await res.json();
+        const lessonId = params.get('id');
+        const courseId = params.get('course');
+        content.replaceChildren();
+        const course = lessonId
+          ? courses.find(c => c.lessons.some(l => l.id === lessonId))
+          : courses.find(c => c.id === courseId);
+        if (!course) {
+          heading.textContent = 'Lesson or course not found';
+          append('p', 'Pick a lesson from the course catalog.');
+          return;
+        }
+        const lesson = course.lessons.find(l => l.id === lessonId);
+        const title = lesson?.title || course.title;
+        heading.textContent = document.getElementById('lessonTitle').textContent = title;
+        if (!lesson) {
+          const list = append('ul', '');
+          list.className = 'list-disc pl-5 space-y-2';
+          for (const entry of course.lessons) {
+            link(entry.title, 'lesson.html?id=' + encodeURIComponent(entry.id), append('li', '', list));
+          }
+          return;
+        }
+        append('p', course.title + ' · ' + lesson.duration, content).className = 'text-sm text-gray-500 mb-4';
+        append('h2', 'What you’ll learn').className = 'font-semibold mb-2';
+        const goals = append('ul', '');
+        goals.className = 'list-disc pl-5 mb-4';
+        for (const goal of lesson.goals) append('li', goal, goals);
+        for (const para of lesson.paragraphs) append('p', para).className = 'mb-4';
+        const source = append('p', 'Read more: ');
+        link(lesson.source.title, lesson.source.url, source);
+        const practice = link('Practice this topic →', 'exam-taking.html?id=' + encodeURIComponent(lesson.examId));
+        practice.classList.add('inline-block', 'mt-4');
+      } catch {
+        heading.textContent = 'Could not load the lesson';
+        content.textContent = 'Return to the course catalog and try again.';
+      }
+    })();
   </script>
 </body>
 </html>

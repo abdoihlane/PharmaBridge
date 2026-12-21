@@ -9,18 +9,78 @@
       "questions": [
         {
           "question": "What is the atomic number of Carbon?",
-          "options": ["6", "8", "12", "14"],
-          "correct": 0
+          "options": [
+            "6",
+            "8",
+            "12",
+            "14"
+          ],
+          "correct": 0,
+          "lessonId": "s1-l1"
         },
         {
           "question": "Which functional group is found in alcohols?",
-          "options": ["-COOH", "-OH", "-NH2", "-CHO"],
-          "correct": 1
+          "options": [
+            "-COOH",
+            "-OH",
+            "-NH2",
+            "-CHO"
+          ],
+          "correct": 1,
+          "lessonId": "s1-l3"
         },
         {
-          "question": "What is the IUPAC name for aspirin?",
-          "options": ["Acetylsalicylic acid", "Salicylic acid", "Acetaminophen", "Ibuprofen"],
-          "correct": 0
+          "question": "Which systematic name refers to aspirin?",
+          "options": [
+            "2-acetyloxybenzoic acid",
+            "2-hydroxybenzoic acid",
+            "Acetaminophen",
+            "Ibuprofen"
+          ],
+          "correct": 0,
+          "lessonId": "s1-l2"
+        }
+      ]
+    },
+    {
+      "id": "pharm-practice",
+      "title": "Pharmacology Fundamentals",
+      "description": "Practice distinguishing pharmacokinetics from pharmacodynamics and receptor actions.",
+      "duration": 10,
+      "passingScore": 70,
+      "questions": [
+        {
+          "question": "Which topic asks what the body does to a drug?",
+          "options": [
+            "Pharmacodynamics",
+            "Pharmacokinetics",
+            "Nomenclature",
+            "Covalent bonding"
+          ],
+          "correct": 1,
+          "lessonId": "s2-l1"
+        },
+        {
+          "question": "Which term describes a ligand that binds and activates a receptor?",
+          "options": [
+            "Antagonist",
+            "Metabolite",
+            "Agonist",
+            "Isotope"
+          ],
+          "correct": 2,
+          "lessonId": "s2-l2"
+        },
+        {
+          "question": "In the simple receptor model, what does an antagonist do?",
+          "options": [
+            "Blocks activation without activating the receptor itself",
+            "Always activates the receptor",
+            "Increases the number of protons in the ligand",
+            "Changes the chemical name of the receptor"
+          ],
+          "correct": 0,
+          "lessonId": "s2-l2"
         }
       ]
     }

@@ -23,8 +23,11 @@
   </main>
 
   <script>
-    fetch('/data/exams.json')
-      .then(res => res.json())
+    fetch('/api/exams')
+      .then(res => {
+        if (!res.ok) throw new Error('Catalog unavailable');
+        return res.json();
+      })
       .then(data => {
         const container = document.getElementById('examContainer');
         container.innerHTML = data.exams.map(exam => `
@@ -32,7 +35,7 @@
             <h3 class="text-xl font-bold mb-2">${exam.title}</h3>
             <p class="text-gray-600 mb-4">${exam.description}</p>
             <p class="text-sm text-gray-500 mb-4">
-              Duration: ${exam.duration} min • Questions: ${exam.questions.length} • Passing: ${exam.passingScore}%
+              Duration: ${exam.duration} min • Questions: ${exam.questionCount} • Passing: ${exam.passingScore}%
             </p>
             <a href="exam-taking.html?id=${exam.id}" class="px-6 py-2 bg-blue-600 text-white rounded-lg inline-block">
               Start Exam

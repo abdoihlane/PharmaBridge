@@ -1,189 +1,92 @@
-# 💊 PharmaBridge
+# PharmaBridge
 
-PharmaBridge is a lightweight full-stack web app for pharmacy learning. The project currently provides a polished static frontend for browsing pharmacy-related courses, taking timed exams, using a mock AI study assistant, and saving exam results for authenticated users.
+PharmaBridge is a pharmacy education prototype. Students can read short lessons,
+practice with timed quizzes, and see which topics to revisit. It uses
+Node/Express, SQLite, JSON course content, plain HTML/JavaScript, and the
+existing Tailwind CDN styles. It is not a clinical or pharmacy operations tool.
 
-This repository is best understood as a prototype/educational platform rather than a production pharmacy marketplace.
+## Run the local demo
 
----
-
-## What the project does
-
-PharmaBridge includes:
-
-- a public landing page with course and exam navigation
-- user registration and login with JWT-based authentication
-- a dashboard that shows each user’s saved exam history
-- exam-taking pages with timed, scored quizzes
-- a simple mock AI assistant for study support
-- JSON-backed course and exam data
-- SQLite storage for user accounts and exam results
-
----
-
-## Current features
-
-### Learning experience
-- Browse pharmacy-themed courses and lessons
-- Take multiple-choice exams with scoring and pass/fail logic
-- View exam history from a personal dashboard
-- Use a mock AI assistant for basic study questions
-
-### Authentication and persistence
-- Register a new account
-- Log in securely with a JWT token
-- Store exam results in a local SQLite database
-- Protect result routes with authentication middleware
-
----
-
-## Tech stack
-
-### Backend
-- Node.js
-- Express.js
-- SQLite3
-- JSON Web Tokens (jsonwebtoken)
-- bcryptjs
-- dotenv
-- cors
-
-### Frontend
-- Plain HTML, CSS, and JavaScript
-- Tailwind CSS via CDN
-
----
-
-## Project structure
-
-```text
-PharmaBridge/
-├── data/
-│   ├── courses.json
-│   └── exams.json
-├── middleware/
-│   └── auth.js
-├── public/
-│   ├── ai-assistant.html
-│   ├── courses.html
-│   ├── dashboard.html
-│   ├── exam-taking.html
-│   ├── exams.html
-│   ├── index.html
-│   ├── lesson.html
-│   ├── login.html
-│   └── register.html
-├── routes/
-│   ├── auth.js
-│   └── results.js
-├── database.js
-├── package.json
-├── server.js
-└── README.md
-```
-
----
-
-## Installation
-
-Clone the repository and install dependencies:
+Use Node.js 22 or 24 and npm. Allow the SQLite package’s install step if your
+npm installation disables scripts.
 
 ```bash
 git clone https://github.com/abdoihlane/PharmaBridge.git
 cd PharmaBridge
-npm install
+npm ci
+cp .env.example .env
 ```
 
----
+Set `JWT_SECRET` in `.env` to a private random value. Never commit `.env` or
+reuse production secrets in the demo. Then run `npm start` and open
+<http://localhost:5000>. Use synthetic accounts only.
 
-## Environment variables
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `JWT_SECRET` | Required | Signs and verifies account tokens. Startup rejects missing/example values. |
+| `HOST` | `127.0.0.1` | Local bind address. |
+| `PORT` | `5000` | Local HTTP port. |
+| `DATABASE_PATH` | `.local/pharmabridge.sqlite` | Relative to the repo or an absolute path; keep outside servable folders. |
 
-The server uses `dotenv` and expects a JWT secret for authentication.
+### Test the demo
 
-Create a `.env` file in the project root:
+Run `npm test` for the HTTP integration tests. They use a temporary SQLite file
+and synthetic accounts. They check setup, public pages and answer-key isolation,
+login, blank and invalid submissions, deadlines, concurrent retries, ownership,
+legacy result labels, and per-account progress.
 
-```env
-PORT=5000
-JWT_SECRET=your-secret-key
-```
+Manual check:
 
-If `JWT_SECRET` is not set, authentication will not work reliably.
+1. Sign in with a test account. Open a course and follow one lesson’s practice
+   link. Pick an answer, refresh, and confirm your choices and timer resume
+   in the same tab.
+2. Submit choices you know are partly wrong. Check the score, then open the
+   dashboard and follow a review link.
+3. Open a private window and try a quiz as a guest. It should show a score
+   but should not add anything to your account history.
+4. Open the Study Assistant. It should be labeled a demo and only point you
+   toward courses.
 
----
+## How the learning loop works
 
-## Running the app
+- `GET /data/courses.json`: public lesson content and source links.
+- `GET /api/exams`: public quiz metadata only.
+- `POST /api/exams/:examId/attempts`: starts a timed attempt and returns
+  questions and choices without the keys. Include a valid Bearer token to save
+  to an account, or omit it to practice as a guest.
+- `GET /api/exams/attempts/:attemptId`: resumes the same attempt or recovers a
+  submitted result. The browser keeps the attempt and draft in its current tab.
+- `POST /api/exams/attempts/:attemptId/submit`: accepts `{ "answers": [...] }`,
+  one zero-based option index or `null` per question. The server validates,
+  scores, and saves it once. A repeat returns that original result. After the
+  deadline, an unsubmitted attempt can no longer be scored.
+- `GET /api/results` and `GET /api/results/progress`: authenticated history and
+  per-lesson counts. Older client-scored results are labeled unverified and do
+  not affect topic progress. The old write endpoint for arbitrary scores is gone.
 
-Start the server:
+The sample answer keys remain in server-side source data and are **not
+secret from someone who can read this public repository**. They are not served
+through the web app. This is suited to self-study, not high-stakes assessment.
+Guest practice has no account history. Old guest and unfinished attempts are
+pruned on later attempt creation. The sourced sample lessons need educator
+review before use as curriculum. The study assistant is scripted, uses no AI
+service, and does not give personal treatment, dosing, or diagnostic advice.
+
+### Legacy repository files
+
+The repository originally tracked `node_modules/` and `pharma.db`. The ignore
+rules cover new local artifacts, and the app and tests do not use the legacy
+database by default. To stop tracking those entries without deleting copies
+from a normal local checkout, review the index and commit that cleanup separately:
 
 ```bash
-npm start
+git rm -r --cached -- node_modules
+git rm --cached -- pharma.db
+git diff --cached --stat
 ```
 
-Then open:
-
-```text
-http://localhost:5000
-```
-
-The app serves the static frontend from the `public` folder and exposes API routes under `/api`.
-
----
-
-## API overview
-
-### Authentication
-- `POST /api/auth/register`
-  - Registers a new user
-- `POST /api/auth/login`
-  - Authenticates a user and returns a JWT token
-
-### Results
-- `POST /api/results`
-  - Saves an exam result for the authenticated user
-- `GET /api/results`
-  - Returns the authenticated user’s saved exam history
-
----
-
-## Data files
-
-The app loads course and exam content from:
-
-- `data/courses.json`
-- `data/exams.json`
-
-Exam results are stored in a local SQLite database file created automatically as `pharma.db`.
-
----
-
-## Notes about the current version
-
-This version is a functional prototype with the following characteristics:
-
-- no real AI API integration yet
-- no payment or inventory management system
-- no full admin panel or multi-role backend
-- no production-grade database or deployment setup
-
-It is well suited for demonstration, learning, and further expansion.
-
----
-
-## Future improvements
-
-Possible next steps include:
-
-- connect the AI assistant to a real LLM API
-- add more courses and richer lesson content
-- support more exam types and question banks
-- add user profiles and role-based access
-- introduce a proper backend database and deployment workflow
-
----
-
-## License
-
-This project is provided for educational and demo purposes.
-
-```
-
-This README follows common GitHub documentation practices by including project overview, setup, architecture, API, and usage guidance. :contentReference[oaicite:0]{index=0}
+This does not remove public copies from prior commits. If `pharma.db` held
+real accounts or personal information, handle it as a potential exposure
+and plan credential remediation and history cleanup separately. Do not copy
+that database into a demo. Do not publicly deploy until privacy and durable
+storage are ready.

@@ -15,6 +15,11 @@
   </nav>
   <main class="p-6">
     <div class="max-w-4xl mx-auto">
+      <section class="bg-white border rounded-lg p-6 mb-6" aria-labelledby="review-heading">
+        <h2 id="review-heading" class="text-xl font-bold mb-2">Topics to review</h2>
+        <p id="progress-note" class="text-gray-600" role="status">Loading your study progress…</p>
+        <ul id="progress-list" class="space-y-3 mt-4"></ul>
+      </section>
       <h1 class="text-3xl font-bold mb-6">📊 Your Exam History</h1>
       <div id="resultsContainer" class="space-y-4">
         <p class="text-gray-500">Loading your results...</p>
@@ -24,48 +29,65 @@
   <script>
     const token = localStorage.getItem('token');
     const username = localStorage.getItem('username');
+    const history = document.getElementById('resultsContainer');
+    const note = document.getElementById('progress-note');
+    const list = document.getElementById('progress-list');
 
-    if (!token) {
-      window.location.href = 'login.html';
+    function make(tag, message, css, parent) {
+      const el = document.createElement(tag);
+      el.textContent = message;
+      el.className = css;
+      parent.append(el);
+      return el;
     }
 
-    document.getElementById('userGreeting').textContent = `👋 ${username || 'Student'}`;
+    async function read(url) {
+      const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token');
+        location.replace('login.html');
+        throw new Error('Session ended');
+      }
+      if (!res.ok) throw new Error('Could not load dashboard');
+      return res.json();
+    }
 
-    fetch('/api/results', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then(res => {
-        if (res.status === 401 || res.status === 403) {
-          localStorage.removeItem('token');
-          window.location.href = 'login.html';
+    if (!token) {
+      location.replace('login.html');
+    } else {
+      document.getElementById('userGreeting').textContent = '👋 ' + (username || 'Student');
+      read('/api/results').then(results => {
+        history.replaceChildren();
+        if (!results.length) make('p', 'You haven’t taken any exams yet.', 'text-gray-500', history);
+        for (const r of results) {
+          const row = make('div', '', 'border rounded-lg p-4 bg-white flex justify-between items-center gap-4', history);
+          const left = make('div', '', '', row);
+          const right = make('div', '', 'text-right', row);
+          make('h3', r.exam_title, 'font-bold', left);
+          make('p', r.submitted_at ? new Date(r.submitted_at).toLocaleString() : '', 'text-sm text-gray-500', left);
+          make('p', r.score + '%', 'text-lg font-bold ' + (r.passed ? 'text-green-700' : 'text-red-700'), right);
+          make('p', r.verified
+            ? r.correct_count + ' / ' + r.total_questions + ' correct · ' + (r.passed ? 'Passed' : 'Failed')
+            : 'Legacy result · not server-verified', 'text-xs text-gray-600', right);
         }
-        return res.json();
-      })
-      .then(results => {
-        const container = document.getElementById('resultsContainer');
-        if (results.length === 0) {
-          container.innerHTML = `<p class="text-gray-500">You haven't taken any exams yet.</p>`;
-          return;
+      }).catch(() => { history.textContent = 'Could not load your exam history.'; });
+
+      read('/api/results/progress').then(({ attempts, topics }) => {
+        note.textContent = attempts
+          ? 'Based on your submitted attempts. Topics with the most room to improve are shown first.'
+          : 'Finish a quiz while signed in to get personalized review links.';
+        if (!attempts) return;
+        topics.sort((a, b) => (a.total ? a.correct / a.total : 2)
+          - (b.total ? b.correct / b.total : 2) || a.title.localeCompare(b.title));
+        for (const topic of topics) {
+          const item = make('li', '', 'flex flex-wrap justify-between gap-2 border-b pb-2', list);
+          const anchor = make('a', topic.title, 'text-blue-700 underline', item);
+          anchor.href = 'lesson.html?id=' + encodeURIComponent(topic.lessonId);
+          make('span', topic.total ? topic.correct + ' / ' + topic.total + ' correct' : 'Not practiced yet',
+            'text-sm text-gray-600', item);
         }
-        container.innerHTML = results.map(r => `
-          <div class="border rounded-lg p-4 bg-white flex justify-between items-center">
-            <div>
-              <h3 class="font-bold">${r.exam_title}</h3>
-              <p class="text-sm text-gray-500">${new Date(r.submitted_at).toLocaleString()}</p>
-            </div>
-            <div class="text-right">
-              <span class="text-lg font-bold ${r.passed ? 'text-green-600' : 'text-red-600'}">
-                ${r.score}%
-              </span>
-              <p class="text-xs text-gray-400">${Math.round(r.score * r.total_questions / 100)} / ${r.total_questions} correct</p>
-              <span class="text-xs ${r.passed ? 'text-green-500' : 'text-red-500'}">${r.passed ? '✅ Passed' : '❌ Failed'}</span>
-            </div>
-          </div>
-        `).join('');
-      })
-      .catch(err => {
-        document.getElementById('resultsContainer').innerHTML = `<p class="text-red-500">Error loading results.</p>`;
-      });
+      }).catch(() => { note.textContent = 'Could not load your study progress.'; });
+    }
   </script>
 </body>
 </html>
