@@ -1,108 +1,35 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Register - PharmaBridge</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account · Pharma Lab</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="student.css">
 </head>
-<body class="bg-gray-50 min-h-screen flex items-center justify-center">
-
-  <div class="bg-white p-8 rounded-lg shadow-md w-96">
-    <h1 class="text-2xl font-bold mb-6 text-center">
-      Create Account
-    </h1>
-
-    <form id="registerForm">
-      <div class="mb-4">
-        <label class="block text-sm font-medium mb-1">
-          Username
-        </label>
-
-        <input
-          type="text"
-          id="username"
-          class="w-full border rounded-lg p-2"
-          required
-        />
-      </div>
-
-      <div class="mb-6">
-        <label class="block text-sm font-medium mb-1">
-          Password
-        </label>
-
-        <input
-          type="password"
-          id="password"
-          class="w-full border rounded-lg p-2"
-          required
-        />
-      </div>
-
-      <button
-        type="submit"
-        class="w-full bg-green-600 text-white p-2 rounded-lg hover:bg-green-700"
-      >
-        Register
-      </button>
-    </form>
-
-    <p class="mt-4 text-center text-sm">
-      Already have an account?
-      <a href="login.html" class="text-blue-600 hover:underline">
-        Login
-      </a>
-    </p>
-
-    <div id="successMsg" class="text-green-600 text-center mt-3"></div>
-    <div id="errorMsg" class="text-red-600 text-center mt-3"></div>
-  </div>
-
-  <script>
-    document
-      .getElementById("registerForm")
-      .addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        document.getElementById("errorMsg").textContent = "";
-        document.getElementById("successMsg").textContent = "";
-
-        const username = document.getElementById("username").value.trim();
-        const password = document.getElementById("password").value;
-
-        try {
-          const res = await fetch("/api/auth/register", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              username,
-              password,
-            }),
-          });
-
-          const data = await res.json();
-
-          if (res.ok) {
-            document.getElementById("successMsg").textContent =
-              "Registration successful! Redirecting to login...";
-
-            setTimeout(() => {
-              window.location.href = "login.html";
-            }, 1500);
-          } else {
-            document.getElementById("errorMsg").textContent =
-              data.error || "Registration failed";
-          }
-        } catch (err) {
-          console.error(err);
-          document.getElementById("errorMsg").textContent =
-            "Unable to connect to the server.";
-        }
-      });
-  </script>
-
+<body>
+  <script src="shell.js"></script>
+  <main class="wrap">
+    <div class="account signup">
+      <section class="stack">
+        <div class="kicker">Student account</div>
+        <h1>Create account</h1>
+        <p>Save your quiz results and see which lessons to revisit.</p>
+      </section>
+      <form class="stack" data-action="register">
+        <div><label for="username">Username</label>
+          <input class="control" id="username" autocomplete="username" required></div>
+        <div><label for="password">Password</label>
+          <div class="secret"><input class="control" id="password" type="password" autocomplete="new-password" required>
+            <button type="button" id="reveal" class="button quiet" aria-controls="password">Show</button></div>
+        </div>
+        <div id="message" role="status"></div>
+        <button class="button" type="submit">Create account</button>
+        <p>Already registered? <a href="login.html">Log in</a></p>
+      </form>
+    </div>
+  </main>
+  <script src="account.js"></script>
 </body>
 </html>
