@@ -1,9 +1,8 @@
 const username = localStorage.getItem('username');
 if (localStorage.getItem('token') && username) {
   document.querySelector('#welcome').textContent = 'Welcome, ' + username;
-  const note = document.querySelector('#note');
-  const next = document.querySelector('#next');
-  note.textContent = 'Choose a course to read or start a timed quiz.';
+  const note = document.querySelector('#suggestion');
+  document.querySelector('#note').hidden = true;
   document.querySelector('#progress').href = 'dashboard.html';
   document.querySelector('#progress small').textContent = 'See your scores and topics to review.';
   fetch('/api/results/progress', { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } })
@@ -13,13 +12,26 @@ if (localStorage.getItem('token') && username) {
     }).then(({topics}) => {
       const review = topics.filter(t => t.total && t.correct < t.total)
         .sort((a,b) => a.correct/a.total - b.correct/b.total)[0];
-      const topic = review || topics.find(t => !t.total);
-      if (!topic) return;
-      note.textContent = review ? topic.title + ' · ' + topic.correct + ' of ' + topic.total + ' correct. Review this lesson before your next quiz.'
-        : 'Not practiced yet · ' + topic.title;
-      next.textContent = review ? 'Review lesson →' : 'Open lesson →';
-      next.href = 'lesson.html?id=' + encodeURIComponent(topic.lessonId);
-    }).catch(() => { note.textContent = 'Progress unavailable. You can still browse the courses.'; });
+      if (!review) return;
+      const link = document.createElement('a');
+      link.href = 'lesson.html?id=' + encodeURIComponent(review.lessonId);
+      link.textContent = review.title;
+      note.append('Review next · ', link, ' · ' + review.correct + ' of ' + review.total + ' correct');
+      note.hidden = false;
+    }).catch(() => { /* The progress page handles retry and session recovery. */ });
+}
+
+function showPlace(courses) {
+  const lessons = courses.flatMap(course => course.lessons);
+  const last = lessons.find(lesson => lesson.id === readingPlace.get());
+  const lesson = last || lessons[0];
+  if (!lesson) return;
+  const next = document.querySelector('#next');
+  next.href = 'lesson.html?id=' + encodeURIComponent(lesson.id);
+  next.textContent = last ? 'Continue studying →' : 'Start studying →';
+  const course = courses.find(item => item.lessons.includes(lesson));
+  document.querySelector('#place').textContent = lesson.title + ' · ' + lesson.duration;
+  document.querySelector('.desk .kicker').textContent = course.title;
 }
 
 async function loadCourses() {
@@ -32,6 +44,7 @@ async function loadCourses() {
       list.firstElementChild.textContent = 'No courses available yet.';
       return;
     }
+    showPlace(courses);
     list.replaceChildren(...courses.map(course => {
       const link = document.createElement('a');
       link.className = 'row';
@@ -56,3 +69,8 @@ async function loadCourses() {
   }
 }
 loadCourses();
+
+// Back may restore an older account or reading position from the page cache.
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});

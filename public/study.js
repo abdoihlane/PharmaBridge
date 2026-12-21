@@ -54,7 +54,14 @@ async function quizInfo(parent, id) {
 }
 function readLesson(course, lesson) {
   const page = add(main, 'div', '', 'reader');
-  link(page, '← ' + course.title, 'lesson.html?course=' + encodeURIComponent(course.id));
+  readingPlace.save(lesson.id);
+  const crumbs = add(page, 'div', '', 'crumbs');
+  crumbs.setAttribute('role', 'navigation');
+  crumbs.setAttribute('aria-label', 'Breadcrumb');
+  link(crumbs, 'Courses', 'courses.html');
+  crumbs.append(' / ');
+  const outline = 'lesson.html?course=' + encodeURIComponent(course.id);
+  link(crumbs, course.title, outline);
   add(page, 'h1', lesson.title);
   document.title = lesson.title + ' · Pharma Lab';
   const index = course.lessons.indexOf(lesson);
@@ -64,14 +71,29 @@ function readLesson(course, lesson) {
   const items = add(goals,'ul','');
   lesson.goals.forEach(goal => add(items,'li',goal));
   const text = add(page,'article','','stack');
-  lesson.paragraphs.forEach(para => add(text,'p',para,/for example/i.test(para) ? 'example' : ''));
+  // Emphasize only exact phrases already present in the objectives and text.
+  const terms = lesson.goals.flatMap(goal => goal.split(/ vs\. | and /i))
+    .filter(term => term.length >= 4 && /^[a-z ]+$/i.test(term));
+  const pattern = terms.length && new RegExp('\\b(' + terms.join('|') + ')\\b', 'ig');
+  const seen = new Set();
+  for (const para of lesson.paragraphs) {
+    const line = add(text,'p','',/for example/i.test(para) ? 'example' : '');
+    const parts = pattern ? para.split(pattern) : [para];
+    parts.forEach((part,i) => {
+      if (i % 2 && !seen.has(part.toLowerCase())) {
+        add(line,'strong',part);
+        seen.add(part.toLowerCase());
+      } else line.append(part);
+    });
+  }
   const source = add(page,'div','','reference');
-  add(source,'div','Source','kicker');
+  add(source,'h2','Reference','kicker');
   link(source,lesson.source.title,lesson.source.url);
   const turn = add(page,'div','','line');
   const prev = course.lessons[index-1], next = course.lessons[index+1];
   if (prev) lessonLink(turn,prev,'← Previous · '+prev.title);
   if (next) lessonLink(turn,next,'Next · '+next.title+' →');
+  link(page, 'Back to course outline', outline, 'back');
   quizInfo(page,lesson.examId);
 }
 async function loadStudy() {

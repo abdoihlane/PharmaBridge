@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg:#f8f6ef; --surface:#fffef9; --ink:#192e2c; --muted:#52666b;
+  --bg:#f8f6f0; --surface:#fffef9; --ink:#192e2c; --muted:#52666b;
   --primary:#085c53; --accent:#894408; --line:#d4d4c5; --control:#728387;
   --tint:#e2f3ef;  --on-primary:white;
   --success:#157347; --warning:#925600; --danger:#b42332; --info:var(--accent);
@@ -10,13 +10,13 @@
 }
 :root[data-theme=dark] {
   color-scheme:dark;
-  --bg:#171c1b; --surface:#1e2725; --ink:#e8f2f1; --muted:#b0c3c7;
-  --primary:#9dd9c7; --accent:#efbc77; --line:#44514b; --control:#8ea4aa;
+  --bg:#1b1e1c; --surface:#1e2725; --ink:#e8f2f1; --muted:#b0c3c7;
+  --primary:#abd2c6; --accent:#efbc77; --line:#44514b; --control:#8ea4aa;
   --tint:#123532;  --on-primary:#09211f;
   --success:#6ee7a7; --warning:#fbc56a; --danger:#fda4af;
 }
 * {box-sizing:border-box}
-body {margin:0; background:var(--bg); color:var(--ink); font:1rem/1.55 system-ui,sans-serif; overflow-wrap:anywhere}
+body {margin:0; background:var(--bg); color:var(--ink); font:1rem/1.62 system-ui,sans-serif; overflow-wrap:anywhere}
 h1,h2,h3,p {margin:0}
 h1,h2,h3 {line-height:1.22; letter-spacing:-.025em}
 h1 {font-size:var(--title)}
