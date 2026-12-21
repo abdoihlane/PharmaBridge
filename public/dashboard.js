@@ -39,7 +39,7 @@ if (!token) {
       make('strong', r.score + '%', 'measure', line);
       if (r.verified) {
         make('span', r.correct_count + ' / ' + r.total_questions + ' correct', '', line);
-        make('span', r.passed ? '✓ Passed' : 'Below pass mark', 'badge', line);
+        make('span', r.passed ? '✓ Passed' : 'Practice again', 'badge', line);
       } else {
         make('small', 'Legacy result · not verified or counted in progress', 'legacy', entry);
       }
@@ -49,8 +49,8 @@ if (!token) {
   read('/api/results/progress').then(({ attempts, topics }) => {
     const review = topics.filter(t => t.total > t.correct);
     note.textContent = !attempts ? 'Finish a quiz to see review suggestions.'
-      : review.length ? 'Lowest accuracy first, across your submitted quizzes.' : 'No missed questions so far.';
-    topics.sort((a,b) => a.correct/(a.total || 1) - b.correct/(b.total || 1) || a.title.localeCompare(b.title));
+      : review.length ? 'Start with the first lesson, based on your quiz answers.' : 'No missed questions so far.';
+    topics.sort((a,b) => a.correct/(a.total || 1) - b.correct/(b.total || 1));
     for (const t of topics) {
       const group = !t.total ? document.querySelector('#new')
         : t.correct === t.total ? document.querySelector('#complete') : list;

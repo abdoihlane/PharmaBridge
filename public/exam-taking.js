@@ -75,7 +75,7 @@ function renderExam() {
       </label>`;
     });
     card.innerHTML = `
-      <legend><span class="term">Question ${idx + 1}</span>${escapeHtml(q.question)}</legend>
+      <legend><span class="term">Question ${idx + 1} <span class="answer-state"></span></span>${escapeHtml(q.question)}</legend>
       ${optionsHtml}`;
     form.appendChild(card);
   });
@@ -83,12 +83,15 @@ function renderExam() {
 }
 
 function updateCount() {
+  document.querySelectorAll('.answer-state').forEach((label, i) => {
+    label.textContent = userAnswers[i] == null ? '· Unanswered' : '· ✓ Answer selected';
+  });
   const missing = exam.questions.findIndex((_,i) => userAnswers[i] == null);
   const count = exam.questions.filter((_,i) => userAnswers[i] != null).length;
   document.querySelector('#count').textContent = count + ' of ' + exam.questions.length + ' answered';
   const jump = document.querySelector('#jump');
   jump.disabled = missing < 0;
-  jump.textContent = missing < 0 ? 'All answered' : 'First blank · Q' + (missing+1);
+  jump.textContent = missing < 0 ? 'All answered' : 'Unanswered · Q' + (missing+1);
   jump.onclick = () => {
     const field = document.getElementById('question-card-' + missing);
     field.querySelector('input').focus({preventScroll:true});
@@ -172,7 +175,7 @@ function showResult(result) {
   document.getElementById('exam-container').classList.add('hidden');
   document.getElementById('result-card').classList.remove('hidden');
   const heading = document.querySelector('#result-heading');
-  heading.textContent = result.passed ? '✓ Passed' : 'Below passing score';
+  heading.textContent = result.passed ? 'Quiz passed' : 'Practice complete';
   document.querySelector('#result-title').textContent = result.examTitle;
   heading.focus();
   document.querySelector('#result-score').textContent = result.score + '%';
@@ -186,7 +189,10 @@ function showResult(result) {
 async function renderTopics(topics) {
   const list = document.querySelector('#topic-results');
   const links = new Map();
-  for (const topic of topics) {
+  const ranked = [...topics].sort((a,b) => a.correct/a.total - b.correct/b.total);
+  const needsReview = ranked[0].correct < ranked[0].total;
+  if (!needsReview) document.querySelector('#breakdown h2').textContent = 'Your lessons';
+  for (const topic of ranked) {
     const row = document.createElement('a');
     row.className = 'row';
     row.href = 'lesson.html?id=' + encodeURIComponent(topic.lessonId);
@@ -195,6 +201,12 @@ async function renderTopics(topics) {
     const count = document.createElement('small');
     count.textContent = topic.correct + ' / ' + topic.total + ' correct';
     const text = document.createElement('span');
+    if (needsReview && topic === ranked[0]) {
+      const first = document.createElement('small');
+      first.className = 'term';
+      first.textContent = 'Start here';
+      text.append(first);
+    }
     text.append(title, count);
     row.append(text);
     list.append(row);

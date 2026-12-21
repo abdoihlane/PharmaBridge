@@ -3,8 +3,8 @@
 #exam-list section {padding-block:30px}
 #exam-list strong {color:var(--primary);display:block}
 #exam-container,#result-card {max-width:760px;margin:auto}
-.tracker {position:sticky;top:0;background:var(--bg);border-block:1px solid var(--primary);padding:6px 0;z-index:1;gap:4px;font-size:.94rem}
-#timer {font:700 1.3rem ui-monospace,monospace;color:var(--primary)}
+.tracker {position:sticky;top:0;background:var(--bg);border-block:1px solid var(--line);padding:6px 0;z-index:1;gap:4px;font-size:.94rem}
+#timer {font:600 1.1rem ui-monospace,monospace;color:var(--muted)}
 #timer.urgent {color:var(--danger);text-decoration:underline}
 .question {min-width:0;padding:0;border:none;margin:30px 0;scroll-margin-top:130px}
 .question legend {font:1.35rem/1.4 Georgia,serif;margin-bottom:14px;max-width:100%}
@@ -12,6 +12,10 @@
 .question label {display:flex;align-items:center;gap:14px;padding:13px 12px;cursor:pointer;border:1px solid transparent;border-bottom-color:var(--line)}
 .question label:has(:checked) {background:var(--tint);border-color:var(--primary);font-weight:600}
 .question input {width:19px;height:19px;flex:none;accent-color:var(--primary);scroll-margin-top:150px}
-#result-score {font-size:5rem;color:var(--primary);border-block:1px solid var(--line);margin-bottom:20px}
+#result-score {font-size:2.75rem;color:var(--primary);border-block:1px solid var(--line);margin-bottom:20px}
 #result-heading:focus {outline:none}
 #submit-status {color:var(--ink)}
+.answer-state {font:500 .87rem system-ui,sans-serif;letter-spacing:normal;text-transform:none;color:var(--muted)}
+.question:has(:checked) .answer-state {color:var(--primary)}
+#topic-results .row {padding-block:12px}
+#result-card .links {padding-top:12px}
