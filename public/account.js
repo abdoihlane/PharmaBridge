@@ -8,7 +8,16 @@ reveal.onclick = () => {
   password.type = password.type === 'password' ? 'text' : 'password';
   reveal.textContent = password.type === 'text' ? 'Hide' : 'Show';
 };
-if (location.search === '?created') {
+const params = new URLSearchParams(location.search);
+const progress = params.get('next') === 'progress';
+if (progress) {
+  const alternate = form.querySelector('a');
+  alternate.search = '?next=progress';
+  if (form.dataset.action === 'login') {
+    document.querySelector('.account section p').textContent = 'Log in to see your quiz history and topics to review.';
+  }
+}
+if (params.has('created')) {
   message.className = 'success';
   message.textContent = '✓ Account created. Log in to start studying.';
 }
@@ -36,11 +45,11 @@ form.onsubmit = async event => {
       return;
     }
     if (form.dataset.action === 'register') {
-      location.href = 'login.html?created';
+      location.href = progress ? 'login.html?created&next=progress' : 'login.html?created';
     } else {
       localStorage.setItem('token', data.token);
       localStorage.setItem('username', data.username);
-      location.href = 'index.html';
+      location.href = progress ? 'dashboard.html' : 'index.html';
     }
   } catch {
     message.textContent = 'Unable to sign in or register. Check your connection and browser storage.';

@@ -17,7 +17,7 @@ async function read(url) {
   const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
   if (res.status === 401 || res.status === 403) {
     localStorage.removeItem('token');
-    location.replace('login.html');
+    location.replace('login.html?next=progress');
     throw new Error('Session ended');
   }
   if (!res.ok) throw new Error('Could not load dashboard');
@@ -25,7 +25,7 @@ async function read(url) {
 }
 
 if (!token) {
-  location.replace('login.html');
+  location.replace('login.html?next=progress');
 } else {
   document.querySelector('#userGreeting').textContent = 'Progress · ' + (username || 'Student');
   read('/api/results').then(results => {
