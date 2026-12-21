@@ -1,93 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson - Pharma Learning</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson · Pharma Lab</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="study.css">
 </head>
-<body class="bg-gray-50">
-  <nav class="bg-white border-b px-6 py-4">
-    <div class="max-w-6xl mx-auto flex space-x-2 text-sm">
-      <a href="index.html" class="text-gray-700">Home</a>
-      <span>/</span>
-      <a href="courses.html" class="text-gray-700">Courses</a>
-      <span>/</span>
-      <span id="lessonTitle" class="text-gray-900 font-medium">Lesson</span>
-    </div>
-  </nav>
-
-  <main class="p-6">
-    <div class="max-w-3xl mx-auto bg-white border rounded-lg p-8">
-      <h1 id="lessonHeading" class="text-2xl font-bold mb-4">Loading...</h1>
-      <div id="lessonContent" class="prose text-gray-700">
-        <p class="text-gray-500">Loading lesson…</p>
-      </div>
-      <a href="courses.html" class="mt-6 inline-block text-blue-600">← Back to courses</a>
-    </div>
+<body>
+  <script src="shell.js"></script>
+  <main class="wrap">
+    <p class="status" role="status">Loading study material…</p>
   </main>
-
-  <script>
-    const params = new URLSearchParams(location.search);
-    const heading = document.getElementById('lessonHeading');
-    const content = document.getElementById('lessonContent');
-
-    function append(tag, text, parent = content) {
-      const el = document.createElement(tag);
-      el.textContent = text;
-      parent.append(el);
-      return el;
-    }
-
-    function link(text, url, parent = content) {
-      const el = append('a', text, parent);
-      el.href = url;
-      el.className = 'text-blue-700 underline';
-      return el;
-    }
-
-    (async () => {
-      try {
-        const res = await fetch('/data/courses.json');
-        if (!res.ok) throw new Error();
-        const { courses } = await res.json();
-        const lessonId = params.get('id');
-        const courseId = params.get('course');
-        content.replaceChildren();
-        const course = lessonId
-          ? courses.find(c => c.lessons.some(l => l.id === lessonId))
-          : courses.find(c => c.id === courseId);
-        if (!course) {
-          heading.textContent = 'Lesson or course not found';
-          append('p', 'Pick a lesson from the course catalog.');
-          return;
-        }
-        const lesson = course.lessons.find(l => l.id === lessonId);
-        const title = lesson?.title || course.title;
-        heading.textContent = document.getElementById('lessonTitle').textContent = title;
-        if (!lesson) {
-          const list = append('ul', '');
-          list.className = 'list-disc pl-5 space-y-2';
-          for (const entry of course.lessons) {
-            link(entry.title, 'lesson.html?id=' + encodeURIComponent(entry.id), append('li', '', list));
-          }
-          return;
-        }
-        append('p', course.title + ' · ' + lesson.duration, content).className = 'text-sm text-gray-500 mb-4';
-        append('h2', 'What you’ll learn').className = 'font-semibold mb-2';
-        const goals = append('ul', '');
-        goals.className = 'list-disc pl-5 mb-4';
-        for (const goal of lesson.goals) append('li', goal, goals);
-        for (const para of lesson.paragraphs) append('p', para).className = 'mb-4';
-        const source = append('p', 'Read more: ');
-        link(lesson.source.title, lesson.source.url, source);
-        const practice = link('Practice this topic →', 'exam-taking.html?id=' + encodeURIComponent(lesson.examId));
-        practice.classList.add('inline-block', 'mt-4');
-      } catch {
-        heading.textContent = 'Could not load the lesson';
-        content.textContent = 'Return to the course catalog and try again.';
-      }
-    })();
-  </script>
+  <script src="study.js"></script>
 </body>
 </html>

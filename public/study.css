@@ -1,0 +1,18 @@
+.subject {display:grid;grid-template-columns:minmax(220px,1fr) 1.7fr;gap:6%;margin-top:32px;border-top:1px solid var(--ink);padding-top:26px}
+.subject img {width:100%;height:120px;object-fit:cover;margin-bottom:14px}
+.subject .row {justify-content:space-between}
+.subject .row small {white-space:nowrap;margin-left:auto}
+.subject .row:after {margin-left:0}
+.reader {max-width:760px;margin:auto}
+.reader h1 {margin:22px 0}
+.reader article p {font:1.22rem/1.72 Georgia,serif;color:var(--ink)}
+.goals,.quiz-note {background:var(--tint);padding:22px;margin:26px 0}
+.goals ul {padding-left:22px;margin-bottom:0}
+.example {border-left:3px solid var(--accent);padding-left:20px}
+.reference {border-block:1px solid var(--line);padding-block:20px;margin-block:26px}
+.reader .line a {max-width:46%}
+@media(max-width:700px){
+ .subject {display:block}
+ .subject img {height:98px}
+ .reader article p {font-size:1.13rem}
+}
