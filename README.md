@@ -2,8 +2,8 @@
 
 PharmaBridge is a pharmacy education prototype. Students can read short lessons,
 practice with timed quizzes, and see which topics to revisit. It uses
-Node/Express, SQLite, JSON course content, plain HTML/JavaScript, and the
-existing Tailwind CDN styles. It is not a clinical or pharmacy operations tool.
+Node/Express, SQLite, JSON course content, plain HTML/JavaScript, and
+local CSS and fonts. It is not a clinical or pharmacy operations tool.
 
 ## Run the local demo
 
@@ -35,7 +35,25 @@ and synthetic accounts. They check setup, public pages and answer-key isolation,
 login, blank and invalid submissions, deadlines, concurrent retries, ownership,
 legacy result labels, and per-account progress.
 
-Manual check:
+### Browser regression checks
+
+The optional browser suite runs against a temporary local server and SQLite
+database. It uses a separate Playwright Core installation and a Chromium browser.
+From the repository root on Linux or macOS, run
+
+```bash
+qa_dir=$(mktemp -d)
+npm install --prefix "$qa_dir" playwright-core
+NODE_PATH="$qa_dir/node_modules" CHROMIUM=/path/to/chromium node qa/student-journey.cjs
+```
+
+Set `QA_SCREENSHOTS` to an output directory for full-page captures. The suite
+exercises registration, login, search, reading positions, timed practice,
+answer review, results, history, the assistant and logout at 320, 390, 768
+and 1366 CSS pixels. Recent lessons and reading positions stay in this browser,
+separated by account. Quiz selections stay in their original tab.
+
+Manual check
 
 1. Sign in with a test account. Open a course and follow one lesson’s practice
    link. Pick an answer, refresh, and confirm your choices and timer resume

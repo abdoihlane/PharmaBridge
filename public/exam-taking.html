@@ -12,32 +12,51 @@
   <script src="shell.js"></script>
   <main class="wrap">
     <p id="loading" role="status">Loading your attempt…</p>
-    <div id="error" class="hidden status error" role="alert"><p id="error-msg"></p><a href="exams.html">Return to practice</a></div>
-    <section id="exam-container" class="hidden stack">
-      <a href="exams.html">← Practice</a>
-      <h1 id="exam-title"></h1><p id="exam-desc"></p>
-      <div class="links"><span id="exam-question-count"></span><span id="exam-duration"></span><span id="exam-passing"></span></div>
+    <div id="error" class="hidden status error stack" role="alert">
+      <p id="error-msg"></p>
+      <div class="links"><a href="exams.html">Return to exams</a></div>
+    </div>
+    <section id="exam-container" class="hidden">
+      <div class="kicker" id="exam-info"></div>
+      <h1 id="exam-title"></h1>
       <div class="tracker line">
         <div><strong id="timer" role="timer" aria-label="Time remaining"></strong> left</div>
         <span id="count" aria-live="polite"></span>
-        <button class="button quiet" id="jump"></button>
+        <div role="group" aria-label="Go to question" id="navigator"></div>
       </div>
-      <div id="questions-form"></div>
+      <div id="taking">
+        <div id="questions-form"></div>
+        <div class="line">
+          <button class="button quiet" id="previous">← Previous</button>
+          <button class="button" id="next">Next question →</button>
+        </div>
+        <div class="links">
+          <button class="button quiet" id="jump"></button>
+          <button class="button quiet" id="check">Review answers</button>
+        </div>
+      </div>
+      <div id="summary" hidden>
+        <h2 tabindex="-1">Review your answers</h2>
+        <p id="remaining"></p>
+        <div id="responses"></div>
+        <button class="button" id="submit-btn">Submit answers</button>
+      </div>
       <p role="status" id="submit-status"></p>
-      <button class="button" id="submit-btn" onclick="submitExam()">Submit answers</button>
+      <small id="draft-status">Resume in this tab. The timer continues if you leave.</small>
     </section>
     <section id="result-card" class="hidden appear stack">
-      <div class="kicker">✓ Quiz submitted</div>
-      <p id="result-title"></p>
+      <div class="kicker" id="result-title"></div>
       <h1 id="result-heading" tabindex="-1"></h1>
-      <div class="serif" id="result-score"></div>
-      <strong id="result-detail"></strong>
-      <p id="result-save-note"></p>
+      <div class="score">
+        <div class="serif" id="result-score"></div>
+        <div><strong id="result-detail"></strong><p id="result-save-note"></p></div>
+      </div>
       <section id="breakdown" hidden>
         <h2>What to review next</h2>
+        <p id="result-advice"></p>
         <div id="topic-results"></div>
       </section>
-      <div class="links"><a class="button" href="dashboard.html" id="review">View progress →</a><a href="exams.html">Back to practice</a></div>
+      <div class="links"><a class="button" href="dashboard.html" id="review">View progress →</a><a href="exams.html">Back to exams</a></div>
     </section>
   </main>
   <script src="quiz-draft.js"></script>

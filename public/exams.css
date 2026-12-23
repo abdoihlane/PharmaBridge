@@ -1,21 +1,49 @@
-.hidden {display:none}
-#guide {margin:16px 0 36px;max-width:64ch}
-#exam-list section {padding-block:30px}
-#exam-list strong {color:var(--primary);display:block}
-#exam-container,#result-card {max-width:760px;margin:auto}
-.tracker {position:sticky;top:0;background:var(--bg);border-block:1px solid var(--line);padding:6px 0;z-index:1;gap:4px;font-size:.94rem}
-#timer {font:600 1.1rem ui-monospace,monospace;color:var(--muted)}
-#timer.urgent {color:var(--danger);text-decoration:underline}
-.question {min-width:0;padding:0;border:none;margin:30px 0;scroll-margin-top:130px}
-.question legend {font:1.35rem/1.4 Georgia,serif;margin-bottom:14px;max-width:100%}
-.question .term {display:block;margin-bottom:8px}
-.question label {display:flex;align-items:center;gap:14px;padding:13px 12px;cursor:pointer;border:1px solid transparent;border-bottom-color:var(--line)}
+#guide {margin:16px 0 36px;max-width:65ch}
+#exam-list section {padding-block:32px}
+#exam-list section>div {max-width:65ch;flex:1 1 400px}
+#exam-list strong {color:var(--primary);display:block;font-weight:550}
+#exam-container,#result-card,#error {max-width:790px;margin:auto}
+#exam-title {font-size:clamp(1.8rem,3.4vw,2.8rem)}
+.tracker {position:sticky;top:0;background:var(--bg);border-block:1px solid var(--line);padding:10px 0;z-index:1;gap:8px;font-size:.96rem;margin-top:26px}
+#timer {font-weight:650;font-size:1.4rem;color:var(--primary);font-variant-numeric:tabular-nums}
+#timer.urgent,.blank,#error-msg {color:var(--danger);text-decoration:underline}
+#navigator {display:flex;gap:8px;flex-wrap:wrap}
+#navigator button {min-width:46px;height:44px;border-radius:8px;font:600 .94rem Desk,system-ui,sans-serif;color:var(--primary);background:var(--surface);border:1px solid var(--control);cursor:pointer}
+#navigator button[aria-current=step] {background:var(--primary);color:var(--on-primary)}
+#navigator button:hover {border-color:var(--primary)}
+.question {min-width:0;padding:0;border:none;margin:30px 0 22px}
+.question legend {font:500 clamp(1.35rem,3vw,1.8rem)/1.32 var(--serif);letter-spacing:-.02em;margin-bottom:12px;max-width:100%}
+.question legend,#summary h2 {scroll-margin-top:150px}
+.question .term {display:block;margin-bottom:9px}
+.question label {display:flex;align-items:center;gap:14px;padding:15px;margin-block:9px;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);font-size:1.08rem}
+.question label:hover {border-color:var(--primary)}
 .question label:has(:checked) {background:var(--tint);border-color:var(--primary);font-weight:600}
 .question input {width:19px;height:19px;flex:none;accent-color:var(--primary);scroll-margin-top:150px}
-#result-score {font-size:2.75rem;color:var(--primary);border-block:1px solid var(--line);margin-bottom:20px}
+#taking .links {margin-top:14px}
+#next {margin-left:auto}
+#summary button {scroll-margin-top:150px}
+#taking .quiet {font-size:.92rem;color:var(--primary)}
+#draft-status {display:block;margin-top:14px}
+#summary {margin-block:24px}
+#summary p,#result-advice {margin-top:8px}
+#responses {margin:8px 0 22px}
+#responses button {width:100%;background:none;text-align:left;font:inherit;border:0;border-bottom:1px solid var(--line);cursor:pointer}
+#responses button>span+span {flex:none;margin-left:auto;color:var(--primary)}
+#responses button:after {margin-left:0}
+#responses button:disabled {cursor:wait}
+#responses button:disabled>span+span {display:none}
+#responses strong {font-size:1.17rem}
+.score {display:flex;align-items:center;flex-wrap:wrap;gap:12px 30px;border-block:1px solid var(--line);padding-block:22px;margin-bottom:36px}
+#result-score {font-size:3.6rem;color:var(--primary)}
 #result-heading:focus {outline:none}
-#submit-status {color:var(--ink)}
-.answer-state {font:500 .87rem system-ui,sans-serif;letter-spacing:normal;text-transform:none;color:var(--muted)}
-.question:has(:checked) .answer-state {color:var(--primary)}
-#topic-results .row {padding-block:12px}
+#submit-status {color:var(--accent)}
+#topic-results .row {padding-block:14px}
 #result-card .links {padding-top:12px}
+@media(max-width:480px){
+ #navigator {width:100%}
+ .tracker {margin-top:18px}
+ #taking .line {gap:3px}
+ #taking .button {padding-inline:10px;font-size:.88rem}
+ #taking .links {gap:2px}
+ .question {margin:20px 0}
+}

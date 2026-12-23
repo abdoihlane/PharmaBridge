@@ -1,25 +1,49 @@
-
 let exam, attempt, deadline, timerInterval, payload, pending = false;
 const userAnswers = {};
-const token = localStorage.getItem('token');
+const token = sessionValue('token');
 const headers = { 'Content-Type': 'application/json' };
 if (token) headers.Authorization = 'Bearer ' + token;
 const examId = new URLSearchParams(location.search).get('id');
+const resultId = new URLSearchParams(location.search).get('result');
 const draftKey = quizDraftKey(examId);
 const button = document.getElementById('submit-btn');
 const status = document.getElementById('submit-status');
 
+const nav = document.querySelector('#navigator');
+const questions = document.querySelector('#questions-form');
+const taking = document.querySelector('#taking');
+const summary = document.querySelector('#summary');
+const previous = document.querySelector('#previous');
+const nextQuestion = document.querySelector('#next');
+const jump = document.querySelector('#jump');
+const check = document.querySelector('#check');
+let current = 0;
+button.onclick = submitExam;
+previous.onclick = () => showQuestion(current - 1);
+nextQuestion.onclick = () => current + 1 < exam.questions.length ? showQuestion(current + 1) : reviewAnswers();
+check.onclick = reviewAnswers;
+jump.onclick = () => showQuestion(exam.questions.findIndex((_, i) => userAnswers[i] == null));
+
+function sessionEnded() {
+  clearInterval(timerInterval);
+  // Keep this account's draft available if the student logs in before expiry.
+  localStorage.removeItem('token');
+  location.replace('login.html?expired');
+}
+
 (async function init() {
+  window.addEventListener('pageshow', e => {
+    if (e.persisted && !history.state?.submitted) location.reload();
+  });
   if (!examId) return showError('Select an exam from the catalog first.');
   try {
-    const draft = readQuizDraft(examId);
+    // A reload of the results view must not start another timed attempt.
+    const draft = resultId ? {attemptId:resultId} : history.state?.submitted || readQuizDraft(examId);
     const res = draft?.attemptId
       ? await fetch('/api/exams/attempts/' + encodeURIComponent(draft.attemptId), { headers })
       : await fetch('/api/exams/' + encodeURIComponent(examId) + '/attempts', { method: 'POST', headers });
     if (res.status === 401 || res.status === 403) {
-      localStorage.removeItem('token');
-      clearDraft();
-      return showError('Your session expired. Sign in again or return to the catalog to practice as a guest.');
+      return sessionEnded();
     }
     const data = await res.json();
     if (!res.ok) {
@@ -27,90 +51,132 @@ const status = document.getElementById('submit-status');
       throw new Error(data.error || 'Could not start the exam.');
     }
     if (data.result) {
+      attempt = draft;
       document.getElementById('loading').classList.add('hidden');
       return showResult(data.result);
     }
+    if (resultId || history.state?.submitted) return showError('This attempt has no submitted result.');
     attempt = data;
-    Object.assign(userAnswers, draft?.answers);
+    data.exam.questions.forEach((question,i) => {
+      const choice = draft?.answers?.[i];
+      if (Number.isInteger(choice) && question.options[choice] != null) userAnswers[i] = choice;
+    });
     exam = attempt.exam;
     const timing = performance.now();
     deadline = timing + Math.max(0, attempt.expiresAt - attempt.serverTime);
-    document.title = exam.title + ' | PharmaBridge';
-    renderExam();
-    saveDraft();
+    document.title = exam.title + ' · Pharma Lab';
+    renderExam(draft);
     timerInterval = setInterval(updateTimerDisplay, 250);
     updateTimerDisplay();
   } catch (err) {
-    showError(err.message);
+    showError(err instanceof TypeError ? 'Could not reach the exam server. Check your connection.' : err.message);
   }
 })();
 
-/* ── Render ── */
-function renderExam() {
+function renderExam(draft) {
   document.getElementById('loading').classList.add('hidden');
   document.getElementById('exam-container').classList.remove('hidden');
-
-  document.getElementById('exam-title').textContent = exam.title;
-  document.getElementById('exam-desc').textContent = exam.description;
-  document.getElementById('exam-question-count').textContent = exam.questions.length + ' questions';
-  document.getElementById('exam-duration').textContent = exam.duration + ' min';
-  document.getElementById('exam-passing').textContent = 'Pass: ' + exam.passingScore + '%';
-
-  const form = document.getElementById('questions-form');
-  form.innerHTML = '';
-
-  exam.questions.forEach((q, idx) => {
-    const card = document.createElement('fieldset');
-    card.className = 'question';
-    card.id = 'question-card-' + idx;
-
-    let optionsHtml = '';
-    q.options.forEach((opt, oi) => {
-      const inputId = 'q' + idx + '_o' + oi;
-      optionsHtml += `
-        <label for="${inputId}">
-        <input type="radio" id="${inputId}" name="q${idx}" value="${oi}"
-          ${userAnswers[idx] === oi ? 'checked' : ''} onchange="selectAnswer(${idx}, ${oi})">
-        <span>${escapeHtml(opt)}</span>
-      </label>`;
+  document.querySelector('#exam-title').textContent = exam.title;
+  document.querySelector('#exam-info').textContent = (attempt.savedToAccount ? 'Timed practice' : 'Guest practice')
+    + ' · ' + exam.duration + ' min · Pass at ' + exam.passingScore + '%';
+  exam.questions.forEach((q, i) => {
+    const step = add(nav, 'button', String(i + 1));
+    step.onclick = () => showQuestion(i);
+    const field = add(questions, 'fieldset', '', 'question');
+    const legend = add(field, 'legend');
+    legend.tabIndex = -1;
+    add(legend, 'span', 'Question ' + (i + 1) + ' of ' + exam.questions.length, 'term');
+    legend.append(q.question);
+    q.options.forEach((option, j) => {
+      const label = add(field, 'label');
+      const radio = add(label, 'input');
+      radio.type = 'radio';
+      radio.name = 'q' + i;
+      radio.value = j;
+      radio.checked = userAnswers[i] === j;
+      radio.onchange = () => {
+        userAnswers[i] = j;
+        updateCount();
+        saveDraft();
+      };
+      add(label, 'span', option);
     });
-    card.innerHTML = `
-      <legend><span class="term">Question ${idx + 1} <span class="answer-state"></span></span>${escapeHtml(q.question)}</legend>
-      ${optionsHtml}`;
-    form.appendChild(card);
   });
   updateCount();
+  showQuestion(Number.isInteger(draft?.current) && exam.questions[draft.current] ? draft.current : 0, false);
+  if (draft?.review) reviewAnswers();
 }
 
-function updateCount() {
-  document.querySelectorAll('.answer-state').forEach((label, i) => {
-    label.textContent = userAnswers[i] == null ? '· Unanswered' : '· ✓ Answer selected';
+function focusHeading(node) {
+  node.focus({preventScroll:true});
+  if (node.getBoundingClientRect().top < 135 || node.getBoundingClientRect().bottom > innerHeight) node.scrollIntoView({block:'start'});
+}
+function showQuestion(i, focus = true) {
+  if (payload || !Number.isInteger(i) || !exam.questions[i]) return;
+  current = i;
+  taking.hidden = false;
+  summary.hidden = true;
+  previous.hidden = !i;
+  const last = i === exam.questions.length - 1;
+  nextQuestion.textContent = last ? 'Review answers →' : 'Next question →';
+  check.hidden = last;
+  exam.questions.forEach((_, index) => {
+    questions.children[index].hidden = i !== index;
+    nav.children[index].setAttribute('aria-current', index === i ? 'step' : 'false');
   });
-  const missing = exam.questions.findIndex((_,i) => userAnswers[i] == null);
-  const count = exam.questions.filter((_,i) => userAnswers[i] != null).length;
-  document.querySelector('#count').textContent = count + ' of ' + exam.questions.length + ' answered';
-  const jump = document.querySelector('#jump');
-  jump.disabled = missing < 0;
-  jump.textContent = missing < 0 ? 'All answered' : 'Unanswered · Q' + (missing+1);
-  jump.onclick = () => {
-    const field = document.getElementById('question-card-' + missing);
-    field.querySelector('input').focus({preventScroll:true});
-    field.scrollIntoView({block:'start'});
-  };
-  status.textContent = missing < 0 ? 'Ready to submit.' : (exam.questions.length-count) + ' unanswered. You can still submit.';
-}
-
-function selectAnswer(questionIndex, optionIndex) {
-  userAnswers[questionIndex] = optionIndex;
-  updateCount();
+  if (focus) focusHeading(questions.children[i].querySelector('legend'));
   saveDraft();
 }
-
+function updateCount() {
+  let count = 0;
+  exam.questions.forEach((_, i) => {
+    const answered = userAnswers[i] != null;
+    if (answered) count++;
+    const step = nav.children[i];
+    step.setAttribute('aria-label','Question ' + (i+1) + (answered ? ', answered' : ', unanswered'));
+    step.textContent = (answered ? '✓ ' : '') + (i+1);
+  });
+  document.querySelector('#count').textContent = count + ' of ' + exam.questions.length + ' answered';
+  const missing = exam.questions.findIndex((_,i) => userAnswers[i] == null);
+  jump.hidden = missing < 0;
+  jump.textContent = 'Unanswered · Q' + (missing + 1);
+}
+function reviewAnswers() {
+  if (payload) return;
+  taking.hidden = true;
+  summary.hidden = false;
+  const responses = document.querySelector('#responses');
+  responses.replaceChildren();
+  let blank = 0;
+  exam.questions.forEach((q, i) => {
+    nav.children[i].removeAttribute('aria-current');
+    const row = add(responses, 'button', '', 'row');
+    const body = add(row, 'span');
+    add(body, 'strong', (i+1) + '. ' + q.question);
+    const choice = q.options[userAnswers[i]];
+    if (choice == null) blank++;
+    add(body, 'span', choice ?? 'Unanswered', choice == null ? 'blank' : '');
+    add(row, 'span', 'Edit');
+    row.onclick = () => showQuestion(i);
+  });
+  document.querySelector('#remaining').textContent = blank
+    ? blank + ' unanswered. Blank answers count as incorrect.'
+    : 'All questions answered. You can still change your choices.';
+  focusHeading(summary.querySelector('h2'));
+  saveDraft();
+}
 function saveDraft() {
-  try { sessionStorage.setItem(draftKey, JSON.stringify({ attemptId: attempt.attemptId, answers: userAnswers })); } catch {}
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({
+      attemptId: attempt.attemptId, answers: userAnswers, current, review: !summary.hidden
+    }));
+  } catch {
+    document.querySelector('#draft-status').textContent = 'Storage unavailable. Stay on this page to keep your answers.';
+  }
 }
 
 function clearDraft() {
+  if (resultId || history.state?.submitted) return;
   try { sessionStorage.removeItem(draftKey); } catch {}
 }
 
@@ -120,7 +186,10 @@ function updateTimerDisplay() {
     .map(n => String(n).padStart(2, '0')).join(':');
   const el = document.getElementById('timer');
   el.textContent = display;
-  if (seconds <= 60) el.classList.add('urgent');
+  if (seconds <= 60 && !el.classList.contains('urgent')) {
+    el.classList.add('urgent');
+    if (!payload) status.textContent = 'One minute or less left. Submit before time runs out.';
+  }
   if (!seconds) {
     clearInterval(timerInterval);
     // A pending or uncertain submission can still recover the original result.
@@ -132,17 +201,17 @@ function expireAttempt() {
   clearInterval(timerInterval);
   clearDraft();
   document.querySelector('#exam-container').classList.add('hidden');
-  showError('Time is up. This attempt was not scored. Return to practice to start again.');
+  showError('Time is up. This attempt was not scored. Return to exams to start again.');
   document.querySelector('#error a').focus();
 }
 
 async function submitExam() {
-  if (pending || (!payload && performance.now() >= deadline)) return;
+  if (pending || summary.hidden || (!payload && performance.now() >= deadline)) return;
   if (!payload) {
     payload = JSON.stringify({ answers: exam.questions.map((_, i) => userAnswers[i] ?? null) });
     document.querySelectorAll('#questions-form input').forEach(input => { input.disabled = true; });
   }
-  document.querySelector('#jump').disabled = true;
+  document.querySelectorAll('#navigator button, #responses button').forEach(b => { b.disabled = true; });
   pending = true;
   button.disabled = true;
   status.textContent = 'Submitting your answers…';
@@ -152,10 +221,13 @@ async function submitExam() {
       method: 'POST', headers, body: payload,
     });
     const data = await res.json();
+    if ([401,403].includes(res.status)) return sessionEnded();
     if (res.status === 410) return expireAttempt();
     if (!res.ok && res.status >= 400 && res.status < 500) {
-      status.textContent = res.status === 401 || res.status === 403
-        ? 'Your session expired. Sign in again and start a new attempt.' : data.error;
+      clearInterval(timerInterval);
+      clearDraft();
+      document.querySelector('#exam-container').classList.add('hidden');
+      showError(data.error);
       return;
     }
     if (!res.ok) throw new Error('Submission not confirmed.');
@@ -172,12 +244,15 @@ async function submitExam() {
 
 function showResult(result) {
   clearDraft();
+  history.replaceState({submitted:{attemptId:attempt.attemptId}}, '');
+  document.title = 'Results · ' + result.examTitle + ' · Pharma Lab';
+  window.scrollTo(0,0);
   document.getElementById('exam-container').classList.add('hidden');
   document.getElementById('result-card').classList.remove('hidden');
   const heading = document.querySelector('#result-heading');
   heading.textContent = result.passed ? 'Quiz passed' : 'Practice complete';
   document.querySelector('#result-title').textContent = result.examTitle;
-  heading.focus();
+  heading.focus({preventScroll:true});
   document.querySelector('#result-score').textContent = result.score + '%';
   document.querySelector('#result-detail').textContent = result.correct + ' of ' + result.total + ' correct · Pass at ' + result.passingScore + '%';
   document.querySelector('#result-save-note').textContent = result.saved ? 'Saved to your exam history.' : 'Guest practice. Log in before your next attempt to save progress.';
@@ -189,34 +264,24 @@ function showResult(result) {
 async function renderTopics(topics) {
   const list = document.querySelector('#topic-results');
   const links = new Map();
-  const ranked = [...topics].sort((a,b) => a.correct/a.total - b.correct/b.total);
+  const ranked = [...topics].sort(byAccuracy);
   const needsReview = ranked[0].correct < ranked[0].total;
+  document.querySelector('#result-advice').textContent = needsReview
+    ? 'Open a lesson to review a missed topic. Your lowest accuracy appears first.'
+    : 'You answered every question correctly. Revisit a lesson whenever you like.';
   if (!needsReview) document.querySelector('#breakdown h2').textContent = 'Your lessons';
   for (const topic of ranked) {
-    const row = document.createElement('a');
-    row.className = 'row';
-    row.href = 'lesson.html?id=' + encodeURIComponent(topic.lessonId);
-    const title = document.createElement('strong');
-    title.textContent = 'Lesson ' + topic.lessonId;
-    const count = document.createElement('small');
-    count.textContent = topic.correct + ' / ' + topic.total + ' correct';
-    const text = document.createElement('span');
+    const row = topicLink(list, {...topic, title:'Lesson ' + topic.lessonId});
+    const title = row.querySelector('strong');
     if (needsReview && topic === ranked[0]) {
-      const first = document.createElement('small');
-      first.className = 'term';
-      first.textContent = 'Start here';
-      text.append(first);
+      const first = add(title.parentNode, 'small', 'Start here', 'term');
+      title.before(first);
     }
-    text.append(title, count);
-    row.append(text);
-    list.append(row);
     links.set(topic.lessonId, title);
   }
   document.querySelector('#breakdown').hidden = false;
   try {
-    const response = await fetch('/data/courses.json');
-    if (!response.ok) return;
-    const { courses } = await response.json();
+    const {courses} = await getJSON('/data/courses.json');
     for (const lesson of courses.flatMap(course => course.lessons)) {
       const title = links.get(lesson.id);
       if (title) title.textContent = lesson.title;
@@ -232,10 +297,7 @@ function showError(msg) {
   const el = document.getElementById('error');
   el.classList.remove('hidden');
   document.getElementById('error-msg').textContent = msg;
-}
-
-function escapeHtml(str) {
-  const d = document.createElement('div');
-  d.appendChild(document.createTextNode(str));
-  return d.innerHTML;
+  if (!msg.includes('Time is up') && examId && !resultId) {
+    add(el.querySelector('.links'), 'button', 'Try again', 'button quiet').onclick = () => location.reload();
+  }
 }

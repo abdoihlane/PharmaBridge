@@ -1,23 +1,15 @@
 const catalog = document.querySelector('#exam-list');
-if (!localStorage.getItem('token')) {
+if (!student) {
   document.querySelector('#guide').append(' Guest scores are not saved.');
 }
-fetch('/api/exams').then(res => {
-  if (!res.ok) throw new Error();
-  return res.json();
-}).then(({ exams }) => {
+getJSON('/api/exams').then(({exams}) => {
   catalog.textContent = exams.length ? '' : 'No quizzes available.';
   for (const exam of exams) {
-    const entry = document.createElement('section');
-    entry.className = 'rule line';
-    entry.innerHTML = '<div class="stack"><h2></h2><p></p><strong></strong></div><a class="button"></a>';
-    entry.querySelector('h2').textContent = exam.title;
-    entry.querySelector('p').textContent = exam.description;
-    entry.querySelector('strong').textContent = exam.duration + ' min · ' + exam.questionCount + ' questions · Pass at ' + exam.passingScore + '%';
-    quizAction(entry.querySelector('a'), exam.id);
-    catalog.append(entry);
+    const entry = add(catalog, 'section', '', 'rule line');
+    const text = add(entry, 'div', '', 'stack');
+    add(text, 'h2', exam.title);
+    add(text, 'p', exam.description);
+    add(text, 'strong', exam.duration + ' min · ' + exam.questionCount + ' questions · Pass at ' + exam.passingScore + '%');
+    quizAction(add(entry, 'a', '', 'button'), exam.id);
   }
-}).catch(() => {
-  catalog.className = 'status error';
-  catalog.textContent = 'Could not load quizzes. Refresh to try again.';
-});
+}).catch(() => retry(catalog, 'Could not load quizzes.'));

@@ -35,7 +35,10 @@ if (progress) {
     document.querySelector('.account section p').textContent = 'Log in to see your quiz history and topics to review.';
   }
 }
-if (params.has('created')) {
+if (params.has('expired')) {
+  message.textContent = 'Your session ended. Log in again to continue.';
+}
+if (params.has('created') && form.dataset.action === 'login') {
   message.className = 'success';
   message.textContent = '✓ Account created. Log in to start studying.';
 }
@@ -44,6 +47,7 @@ form.onsubmit = async event => {
   if (submit.disabled) return;
   clearFeedback();
   if (!username.value.trim()) return correct(username, 'Enter a username.');
+  if (!password.value) return correct(password, 'Enter your password.');
   const label = submit.textContent;
   submit.textContent = form.dataset.action === 'register' ? 'Creating account…' : 'Logging in…';
   submit.disabled = true;
@@ -63,8 +67,8 @@ form.onsubmit = async event => {
     if (form.dataset.action === 'register') {
       location.href = progress ? 'login.html?created&next=progress' : 'login.html?created';
     } else {
-      localStorage.setItem('token', data.token);
       localStorage.setItem('username', data.username);
+      localStorage.setItem('token', data.token);
       location.href = progress ? 'dashboard.html' : 'index.html';
     }
   } catch {

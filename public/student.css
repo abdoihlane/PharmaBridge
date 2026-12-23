@@ -1,35 +1,55 @@
-.history {border-top:2px solid var(--accent);padding-top:18px}
-.history .line {margin-top:10px}
-.legacy {display:block;color:var(--accent)}
+.history {border-top:2px solid var(--primary);padding-top:18px}
+.history .line {margin:12px 0;justify-content:start;gap:10px 18px;color:var(--muted)}
+.history article a {display:inline-flex;align-items:center;min-height:44px}
+.history .measure {color:var(--primary);font:500 1.7rem var(--serif)}
+.history .rule {padding-bottom:10px}
+#progress-note,.legacy {color:var(--muted)}
+.legacy {display:block}
 #complete,#new {padding-top:20px}
-.finder {max-width:740px;margin:auto}
-.search,.secret {display:flex;gap:8px}
-.control {min-width:0}
+#complete h2,#new h2 {font-size:1.5rem}
+.finder {max-width:750px;margin:auto}
+.finder h1 {font-size:clamp(2.1rem,4vw,3rem)}
+.finder form {margin-top:22px}
+#privacy {margin:14px 0 24px;max-width:65ch}
+.search,.secret {display:flex;gap:10px}
 .search button {white-space:nowrap}
-#prompts {gap:5px}
-#prompts button {background:var(--tint);color:var(--primary)}
-#chatBox {max-height:50vh;overflow:auto;padding:6px}
-#chatBox section {border-left:2px solid var(--accent);padding-left:16px}
+#prompts {gap:4px;margin-top:10px}
+#prompts button,#clear {color:var(--primary);font-weight:550;text-decoration:underline;text-underline-offset:4px}
+#chatBox {max-height:45vh;overflow:auto;padding:6px;scroll-padding-block:8px;border-block:1px solid var(--line)}
+#chatBox:empty {padding:0;border-bottom:none}
+#chatBox section {padding:14px 0}
+#chatBox section>div {padding:8px 14px;border-left:2px solid var(--primary)}
+.query {width:fit-content;max-width:90%;margin:0 0 18px auto;padding:10px 16px;border-radius:12px 12px 0 12px;color:var(--ink);background:var(--tint)}
 #chatBox a {display:flex;align-items:center;min-height:44px}
-.account {max-width:446px;margin:4vh auto}
-.account form {margin-top:28px;padding-top:22px;border-top:1px solid var(--ink)}
-.account label {display:block;margin-bottom:7px;font-weight:600}
+#chatBox .row:last-child {border-bottom:none;padding-bottom:0}
+.account {max-width:440px;margin:4vh auto}
+.account form {margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+label {display:block;margin-bottom:8px;font-weight:600}
 .account button[type=submit] {width:100%}
 .account form a {display:inline-flex;align-items:center;min-height:44px}
+.account form p {font-size:.95rem}
 #message:empty {display:none}
 #message {color:var(--danger)}
 #message.success {color:var(--success)}
-#reveal {min-width:66px;border:1px solid var(--control)}
-@media(min-width:880px){
- .signup {max-width:880px;display:grid;grid-template-columns:1fr 1fr;gap:9%;margin-top:9vh}
- .signup form {margin:0;border-top:none;border-left:1px solid var(--line);padding:0 0 0 34px}
- .signup section {background:url(grid.svg) bottom left/12px 12px repeat-x;padding-bottom:32px;align-self:start}
-}
+.secret {position:relative}
+.secret input {padding-right:84px}
+#reveal {position:absolute;right:1px;top:1px;bottom:1px;min-height:42px;width:74px;white-space:nowrap;color:var(--primary)}
 .control[aria-invalid=true] {border:2px solid var(--danger)}
-.account,.finder {line-height:1.65}
-.account h1,.finder h1 {font-size:clamp(2rem,3.6vw,2.8rem)}
-.finder label {font-weight:600}
-@media(max-width:420px){
+@media(min-width:900px){
+ .account {max-width:980px;display:grid;grid-template-columns:minmax(360px,420px) 1fr;column-gap:10%;align-content:center;margin:4vh auto}
+ .account:after {content:'';grid-column:2;grid-row:1 / 3;background:url(study-desk.webp) 92% center/cover;border-radius:16px}
+ [data-theme=dark] .account:after {filter:brightness(.75)}
+ .account section {padding-top:30px}
+ .account form {padding-bottom:30px}
+ .account h1 {font-size:3.2rem}
+}
+@media(max-width:480px){
  .search {flex-direction:column}
  .account {margin-top:10px}
+ #prompts button {padding-inline:7px;font-size:.88rem}
+ #chatBox {max-height:50svh}
+}
+@media(max-width:380px){
+ .finder .line {gap:0}
+ #clear {padding-left:0}
 }

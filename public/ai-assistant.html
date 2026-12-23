@@ -11,18 +11,25 @@
 <body>
   <script src="shell.js"></script>
   <main class="wrap">
-    <div class="finder stack">
-      <div class="kicker">Course finder</div>
-      <h1>Study Assistant (Demo)</h1>
-      <p>This scripted demo finds lessons by keyword. It cannot give medical advice. Please leave out personal and patient details.</p>
-      <form class="stack">
-        <label for="chatInput">Which topic are you looking for?</label>
-        <div class="search"><input type="text" class="control" id="chatInput" required><button type="submit" class="button">Find lessons</button></div>
+    <div class="finder">
+      <div class="kicker">Course finder · Scripted demo</div>
+      <div class="line">
+        <h1>Study Assistant</h1>
+        <button class="button quiet" id="clear" hidden>Clear chat</button>
+      </div>
+      <p id="privacy">This demo searches your course material by keyword. It cannot give medical advice. Leave out personal and patient details.</p>
+      <div id="chatBox" role="log" aria-label="Lesson suggestions" tabindex="0"></div>
+      <form>
+        <label for="chatInput">Which topic are you studying?</label>
+        <div class="search">
+          <input type="text" class="control" id="chatInput" autocomplete="off" aria-describedby="privacy" required>
+          <button type="submit" class="button">Find lessons →</button>
+        </div>
       </form>
-      <div class="links" id="prompts"><span>Try</span><button class="button quiet">Atoms</button><button class="button quiet">Bonding</button><button class="button quiet">Receptors</button></div>
-      <div id="chatBox" role="log" aria-label="Lesson suggestions" class="stack"></div>
+      <div class="links" id="prompts"><small>Try</small><button class="button quiet">Atoms</button><button class="button quiet">Bonding</button><button class="button quiet">Receptors</button></div>
     </div>
   </main>
+  <script src="reading.js"></script>
   <script src="ai-assistant.js"></script>
 </body>
 </html>

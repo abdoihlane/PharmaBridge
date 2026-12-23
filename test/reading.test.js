@@ -12,7 +12,7 @@ function open(student, data = new Map()) {
     scrollTo(x, y) { window.restored = y; }
   };
   const context = vm.createContext({
-    student, sessionValue:key => data.get(key),
+    student, location:{hash:""}, sessionValue:key => data.get(key),
     localStorage:{setItem:(k,v) => data.set(k,v), removeItem:k => data.delete(k)},
     document:window, window, scrollY:0, setTimeout, clearTimeout
   });
@@ -49,6 +49,15 @@ test('catalog filter finds terms in the source text and handles empty matches', 
   const {findLessons} = open(null);
   assert.equal(findLessons(courses[0], 'ASPIRIN acid')[0].id, 's1-l2');
   assert.equal(findLessons(courses[1], 'adme')[0].id, 's2-l1');
+  assert.equal(findLessons(courses[1], 'Receptors')[0].id, 's2-l2');
   assert.equal(findLessons(courses[1], 'unknown').length, 0);
   assert.equal(findLessons(courses[0], '').length, courses[0].lessons.length);
+});
+
+test('review links open the lesson from the start instead of jumping back to the quiz', () => {
+  const data = new Map([['pharmabridge.position:null:s1-l2','{"index":0,"fraction":0.8}']]);
+  const page = open(null, data);
+  page.context.location.hash = '#review';
+  page.readingPlace.track('s1-l2', [{offsetTop:190,offsetHeight:400}]);
+  assert.equal(page.window.restored, undefined);
 });

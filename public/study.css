@@ -19,7 +19,7 @@
 .goals ul {padding-left:19px;margin:8px 0 0;line-height:1.8}
 .goals li::marker {color:var(--primary)}
 .goals h2 {font-size:1.4rem}
-.quiz-note {margin:26px 0 0;background:var(--tint);padding:clamp(18px,4vw,32px);border-radius:var(--radius)}
+.quiz-note {min-height:250px;margin:26px 0 0;background:var(--tint);padding:clamp(18px,4vw,32px);border-radius:var(--radius)}
 .quiz-note small {display:block}
 .quiz-note.stack>*+* {margin-top:10px}
 .quiz-note.stack .button {margin-top:22px}

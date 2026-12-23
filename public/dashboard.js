@@ -1,65 +1,53 @@
-
-const token = localStorage.getItem('token');
-const username = localStorage.getItem('username');
-const history = document.getElementById('resultsContainer');
-const note = document.getElementById('progress-note');
-const list = document.getElementById('progress-list');
-
-function make(tag, message, css, parent) {
-  const el = document.createElement(tag);
-  el.textContent = message;
-  el.className = css;
-  parent.append(el);
-  return el;
-}
+const token = sessionValue('token');
+const resultsList = document.querySelector('#resultsContainer');
+const note = document.querySelector('#progress-note');
+const list = document.querySelector('#progress-list');
 
 async function read(url) {
-  const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
-  if (res.status === 401 || res.status === 403) {
-    localStorage.removeItem('token');
-    location.replace('login.html?next=progress');
-    throw new Error('Session ended');
+  try {
+    return await getJSON(url, {Authorization:'Bearer ' + token});
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) {
+      localStorage.removeItem('token');
+      location.replace('login.html?next=progress&expired');
+    }
+    throw err;
   }
-  if (!res.ok) throw new Error('Could not load dashboard');
-  return res.json();
 }
-
+function showHistory(results) {
+  resultsList.replaceChildren();
+  if (!results.length) add(resultsList, 'p', 'No saved attempts yet.');
+  for (const r of results) {
+    const entry = add(resultsList, 'article', '', 'rule');
+    add(entry, 'h3', r.exam_title);
+    if (r.submitted_at) add(entry, 'small', new Date(r.submitted_at).toLocaleString());
+    const line = add(entry, 'div', '', 'line');
+    add(line, 'strong', r.score + '%', 'measure');
+    if (r.verified) {
+      add(line, 'span', r.correct_count + ' of ' + r.total_questions + ' correct');
+      add(line, 'span', r.passed ? 'Passed' : 'Below pass mark');
+      const query = new URLSearchParams({id:r.exam_id, result:r.id});
+      link(entry, 'Review this attempt →', 'exam-taking.html?' + query);
+    } else {
+      add(entry, 'small', 'Legacy result · not verified or counted in progress', 'legacy');
+    }
+  }
+}
+function showTopics({attempts, topics}) {
+  const review = topics.filter(t => t.total > t.correct).sort(byAccuracy);
+  note.textContent = !attempts ? 'Finish a quiz to see review suggestions.'
+    : review.length ? 'Based on all saved quizzes, with the lowest accuracy first.' : 'No missed questions so far.';
+  for (const topic of review) topicLink(list, topic);
+  for (const topic of topics.filter(t => t.correct === t.total)) {
+    const group = document.querySelector(topic.total ? '#complete' : '#new');
+    group.hidden = false;
+    topicLink(group, topic);
+  }
+}
 if (!token) {
   location.replace('login.html?next=progress');
 } else {
-  document.querySelector('#userGreeting').textContent = 'Progress · ' + (username || 'Student');
-  read('/api/results').then(results => {
-    history.replaceChildren();
-    if (!results.length) make('p', 'No saved attempts yet.', '', history);
-    for (const r of results) {
-      const entry = make('article', '', 'rule', history);
-      make('h3', r.exam_title, '', entry);
-      if (r.submitted_at) make('small', new Date(r.submitted_at).toLocaleString(), '', entry);
-      const line = make('div', '', 'line', entry);
-      make('strong', r.score + '%', 'measure', line);
-      if (r.verified) {
-        make('span', r.correct_count + ' / ' + r.total_questions + ' correct', '', line);
-        make('span', r.passed ? '✓ Passed' : 'Practice again', 'badge', line);
-      } else {
-        make('small', 'Legacy result · not verified or counted in progress', 'legacy', entry);
-      }
-    }
-  }).catch(() => { history.textContent = 'Could not load quiz history.'; });
-
-  read('/api/results/progress').then(({ attempts, topics }) => {
-    const review = topics.filter(t => t.total > t.correct);
-    note.textContent = !attempts ? 'Finish a quiz to see review suggestions.'
-      : review.length ? 'Start with the first lesson, based on your quiz answers.' : 'No missed questions so far.';
-    topics.sort((a,b) => a.correct/(a.total || 1) - b.correct/(b.total || 1));
-    for (const t of topics) {
-      const group = !t.total ? document.querySelector('#new')
-        : t.correct === t.total ? document.querySelector('#complete') : list;
-      group.hidden = false;
-      const row = make('a', '', 'row', group);
-      row.href = 'lesson.html?id=' + encodeURIComponent(t.lessonId);
-      const label = make('span', '', '', row);
-      make('strong', t.title, '', label);
-      if (t.total) make('small', t.correct + ' / ' + t.total + ' correct', '', label);
-    }
-  }).catch(() => { note.textContent = 'Could not load your study progress.'; });
+  document.querySelector('#userGreeting').textContent = 'Progress · ' + (student || 'Student');
+  read('/api/results').then(showHistory).catch(() => retry(resultsList, 'Could not load quiz history.'));
+  read('/api/results/progress').then(showTopics).catch(() => retry(note, 'Could not load your study progress.'));
 }

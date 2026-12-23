@@ -32,6 +32,7 @@ function byAccuracy(a, b) {
 }
 function topicLink(parent, topic) {
   const row = lessonLink(parent, topic, '');
+  row.hash = "review";
   const title = add(row, 'span');
   add(title, 'strong', topic.title);
   if (topic.total) add(title, 'small', topic.correct + ' of ' + topic.total + ' correct');
@@ -80,11 +81,16 @@ const student = sessionValue('token') && sessionValue('username');
     content.tabIndex = -1;
   });
   const account = sessionValue('token');
+  function refreshSession() {
+    // Reloading a timed exam as a different account would start a fresh timer.
+    if (page === 'exam-taking') location.replace('exams.html');
+    else location.reload();
+  }
   window.addEventListener('pageshow', e => {
-    if (e.persisted && (account !== sessionValue('token') || ['index','dashboard','lesson','courses'].includes(page))) location.reload();
+    if (e.persisted && (account !== sessionValue('token') || ['index','dashboard','lesson','courses'].includes(page))) refreshSession();
   });
   window.addEventListener('storage', e => {
-    if (e.key === 'token' && account !== sessionValue('token')) location.reload();
+    if (e.key === 'token' && account !== sessionValue('token')) refreshSession();
   });
   if (!student) return;
   const profile = header.querySelector('.profile');

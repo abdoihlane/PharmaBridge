@@ -61,8 +61,8 @@ function indexPage(courses) {
 async function quizInfo(parent, id) {
   const box = add(parent, 'aside', 'Loading quiz details…', 'quiz-note stack');
   try {
-    const response = await fetch('/api/exams');
-    const exam = (await response.json()).exams.find(e => e.id === id);
+    const {exams} = await getJSON('/api/exams');
+    const exam = exams.find(e => e.id === id);
     if (!exam) throw new Error();
     box.replaceChildren();
     add(box, 'h2', exam.title);
@@ -126,9 +126,14 @@ function readLesson(course, lesson) {
     main.focus({preventScroll:true});
   };
   const details = quizInfo(page, lesson.examId);
-  Promise.all([document.fonts.ready, details]).then(() => {
-    readingPlace.track(lesson.id, [page, goals, ...text.children, source, turn, page.lastElementChild]);
-  });
+  // The initial layout may only have requested the header fonts. Wait for
+  // the reader's fonts and the final page height before restoring scroll.
+  Promise.all([details, document.fonts.load('500 32px Source'), document.fonts.load('400 20px Source')])
+    .catch(() => {}) // Reading works with fallback fonts too.
+    .then(() => document.fonts.ready)
+    .then(() => {
+      readingPlace.track(lesson.id, [page, goals, ...text.children, source, turn, page.lastElementChild]);
+    });
 }
 async function loadStudy() {
   const {courses} = await getJSON('/data/courses.json');

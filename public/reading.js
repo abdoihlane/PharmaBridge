@@ -25,7 +25,7 @@ const readingPlace = (() => {
     // don't strand readers on an arbitrary pixel after a reload.
     let saved;
     try { saved = JSON.parse(sessionValue(key)); } catch {}
-    if (sections[saved?.index] && Number.isFinite(saved.fraction)) {
+    if (location.hash !== '#review' && sections[saved?.index] && Number.isFinite(saved.fraction)) {
       const section = sections[saved.index];
       window.scrollTo(0, section.offsetTop + section.offsetHeight * saved.fraction);
     }
@@ -57,8 +57,13 @@ function findLessons(course, query) {
   const words = query.toLowerCase().match(/[a-z0-9]+/g) || [];
   if (!query.trim()) return course.lessons;
   if (!words.length) return [];
-  return course.lessons.filter(lesson => {
-    const text = [course.title, lesson.title, ...lesson.goals, ...lesson.paragraphs].join(' ').toLowerCase();
-    return words.every(word => text.includes(word));
-  });
+  function matches(value) {
+    const text = value.toLowerCase();
+    return words.every(word => text.includes(word) ||
+      (word.length > 4 && word.endsWith('s') && text.includes(word.slice(0,-1))));
+  }
+  // A lesson about the term comes before a passing mention in another lesson.
+  return course.lessons.filter(lesson =>
+    matches([course.title, lesson.title, ...lesson.goals, ...lesson.paragraphs].join(' ')))
+    .sort((a,b) => Number(matches(b.title)) - Number(matches(a.title)));
 }
