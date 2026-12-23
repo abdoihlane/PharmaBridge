@@ -17,6 +17,7 @@ function editNote(book, lesson, done) {
   error.setAttribute('role','alert');
   const buttons = add(dialog,'div','','links');
   const save = add(buttons,'button','Save note','button');
+  save.setAttribute('aria-keyshortcuts','Control+Enter Meta+Enter');
   const cancel = add(buttons,'button','Cancel','button quiet');
   async function commit(note) {
     for (const button of buttons.children) button.disabled = true;
@@ -43,7 +44,9 @@ function editNote(book, lesson, done) {
     };
   }
   cancel.onclick = () => dialog.close();
-  dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
+  dialog.oncancel = event => {
+    if (save.disabled || (field.value !== (prior.note || '') && !confirm('Discard unsaved changes?'))) event.preventDefault();
+  };
   dialog.onclose = () => dialog.remove();
   field.onkeydown = event => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -57,6 +60,7 @@ function editNote(book, lesson, done) {
 function noteButtons(parent, book, lesson, changed, status) {
   const prior = book.entries[lesson.id] || {};
   const mark = add(parent,'button','','button quiet bookmark');
+  mark.title = prior.bookmark ? 'Remove bookmark' : 'Bookmark lesson';
   mark.setAttribute('aria-pressed',String(!!prior.bookmark));
   mark.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
   mark.append(prior.bookmark ? 'Bookmarked' : 'Bookmark');
@@ -86,7 +90,7 @@ async function openBook(parent, lesson) {
     } catch (err) {
       parent.replaceChildren();
       if (![401,403].includes(err.status) && (!crypto.subtle || sessionValue(notebookStore.session))) {
-        add(parent,'p','Notebook unavailable. Check your connection and browser storage. Existing entries are unchanged.', 'status error');
+        retry(parent,'Notebook unavailable. Check your connection and browser storage. Existing entries are unchanged.');
         return;
       }
     }
@@ -132,6 +136,7 @@ async function showNotebook(root) {
   const list = add(root,'div');
   function render(message = '', focusId, target) {
     const saved = lessons.filter(l => book.entries[l.id]);
+    controls.hidden = !saved.length;
     const query = search.value.trim().toLowerCase();
     const matches = saved.filter(lesson => {
       const entry = book.entries[lesson.id];
@@ -163,7 +168,7 @@ async function showNotebook(root) {
       noteButtons(actions,book,lesson,(msg,selector) => render(msg,lesson.id,selector),status);
       if (lesson.id === focusId) restore = actions.querySelector(target);
     }
-    if (focusId) (restore || search).focus();
+    if (focusId) (restore || (saved.length ? search : list.querySelector('a'))).focus();
   }
   search.oninput = filter.onchange = () => render();
   render();

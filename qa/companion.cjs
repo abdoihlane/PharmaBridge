@@ -23,7 +23,7 @@ module.exports = async function companion(browser, baseURL) {
     await page.fill('#username', username);
     await page.fill('#password', secret);
     await page.click('button[type=submit]');
-    await page.waitForSelector('.filters');
+    await page.waitForSelector('.filters',{state:'attached'});
   }
   async function logout() {
     await page.click('.profile summary');
@@ -55,8 +55,28 @@ module.exports = async function companion(browser, baseURL) {
   await page.fill('input[type=search]','tomorrow');
   await page.selectOption('select','bookmark');
   await capture('notebook');
+  for (const width of [390,768,1366]) {
+    await page.setViewportSize({width,height:740});
+    await page.emulateMedia({colorScheme:'light'});
+    await capture('notebook');
+  }
+  await page.setViewportSize({width:320,height:740});
+  await page.emulateMedia({colorScheme:'dark'});
   await page.click('.write-note');
   await page.fill('textarea','Revised text');
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key,value) {
+      if (key.startsWith('pharmalab.notebook.')) {
+        Storage.prototype.setItem = original;
+        throw new DOMException('Full','QuotaExceededError');
+      }
+      return original.call(this,key,value);
+    };
+  });
+  await page.click('.editor .button');
+  await page.getByText(/Could not save/).waitFor();
+  assert.equal(await page.inputValue('textarea'),'Revised text');
   await page.click('.editor .button');
   await page.getByText('Clear filters').click();
   await page.getByText('Revised text').waitFor();
@@ -127,6 +147,7 @@ module.exports = async function companion(browser, baseURL) {
   await page.waitForFunction(() => Object.keys(localStorage).some(k => k.endsWith(':s1-l2')));
   await page.reload();
   await page.waitForFunction(() => scrollY > 0);
+  await page.evaluate(() => scrollTo(0,0));
   for (const width of [320,390,768,1366]) {
     await page.setViewportSize({width,height:740});
     await page.emulateMedia({colorScheme:width === 320 ? 'dark' : 'light'});

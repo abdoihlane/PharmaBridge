@@ -60,6 +60,7 @@
 .type-size .button:disabled {color:var(--muted);opacity:.55}
 .outline summary {cursor:pointer;line-height:44px;color:var(--primary)}
 .outline .surface {position:absolute;top:100%;left:0;padding:20px;width:min(100%,400px);box-shadow:0 10px 32px #0b2a211c;max-height:65vh;overflow:auto}
+.outline .row small {white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;color:var(--accent)}
 .outline a[aria-current] {color:var(--primary);font-weight:650}
 .outline .row:last-of-type {margin-bottom:14px}
 .outline a:hover {text-decoration:underline}

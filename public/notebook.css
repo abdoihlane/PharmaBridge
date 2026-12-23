@@ -33,3 +33,11 @@ body:has(dialog[open]) {overflow:hidden}
  .note-tools .button,.journal-page .button {padding-inline:5px;font-size:.89rem;gap:4px}
  .note-tools .links a {font-size:.86rem}
 }
+.journal .kicker,.editor .kicker {display:flex;align-items:center;gap:14px}
+.journal .kicker:after,.editor .kicker:after {content:'';flex:1;max-width:96px;height:12px;background:url(grid.svg);opacity:.44}
+.journal-page .term {display:block;letter-spacing:.09em;margin-bottom:8px}
+.journal-page h2 a:after {content:' →';font:1rem Desk,system-ui,sans-serif;color:var(--primary)}
+@media(prefers-reduced-motion:no-preference){
+ .editor[open] {animation:enter .18s ease-out}
+ .bookmark svg {transition:fill .16s}
+}

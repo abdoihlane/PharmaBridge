@@ -108,3 +108,21 @@ real accounts or personal information, handle it as a potential exposure
 and plan credential remediation and history cleanup separately. Do not copy
 that database into a demo. Do not publicly deploy until privacy and durable
 storage are ready.
+
+### Notebook and revision
+
+A signed-in student can bookmark a lesson or keep one editable note per lesson.
+These entries stay in the current browser. They do not sync or appear in the
+server database. Clearing site data removes them. Use localhost or HTTPS for
+Web Crypto. A session started before the notebook was added needs a fresh login.
+The notebook uses a device salt and a password-derived encryption key, unlocked
+for the active login. It does not protect data from someone using that open
+session. Avoid storing patient information.
+
+Progress ranks lessons with missed questions using verified topic totals.
+Marking a lesson reviewed records the miss count locally for this account.
+Another miss puts it back in the queue. No exam scores change.
+
+In focus mode, use `[` and `]` to switch lessons and Escape to leave focus.
+Use Ctrl+Enter or Command+Enter to save a note. The optional browser suite
+also accepts `--companion` to run just the new study-tool checks.
