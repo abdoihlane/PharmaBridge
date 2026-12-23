@@ -110,3 +110,6 @@ nav a[aria-current],nav a:hover {color:var(--primary);box-shadow:inset 0 -2px}
  .row:after {transition:transform .18s}
  .row:hover:after {transform:translateX(3px) rotate(45deg)}
 }
+.book-link {min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:.94rem;font-weight:600;text-decoration:none}
+.book-link:hover,.book-link[aria-current] {text-decoration:underline}
+@media(max-width:1140px){.book-link span {display:none}}

@@ -1,0 +1,35 @@
+.journal {max-width:850px}
+.journal>p {margin:16px 0 28px;max-width:60ch}
+.filters {display:flex;gap:12px}
+.filters select {max-width:185px}
+.journal-page {border-top:1px solid var(--line);padding:25px 0 22px 24px;position:relative}
+.journal-page:before {content:'';position:absolute;inset:28px auto 30px 0;border-left:2px solid var(--accent);opacity:.55}
+.journal-page h2 {margin:6px 0 12px}
+.journal-page h2 a {text-decoration:none;color:var(--ink)}
+.journal-page h2 a:hover {text-decoration:underline}
+.handnote {font:1.15rem/1.7 var(--serif);white-space:pre-wrap;margin-bottom:14px;max-width:63ch;color:var(--ink)}
+.journal .button {margin-top:8px}
+.note-tools {min-height:76px;margin-top:14px}
+.note-tools>a {display:inline-flex;align-items:center;min-height:44px}
+.note-tools .links,.journal-page .links {gap:4px}
+.note-tools .links a {font-size:.92rem;margin-left:auto}
+.bookmark svg {width:18px}
+.bookmark[aria-pressed=true] svg {fill:currentColor}
+.button.bookmark,.button.write-note {color:var(--primary)}
+.button.bookmark {padding-left:4px}
+.editor {width:min(92%,560px);max-width:none;color:var(--ink);padding:clamp(16px,4vw,30px)}
+.editor::backdrop {background:#061a18a1}
+.editor textarea {display:block;margin-top:18px;resize:vertical;min-height:180px;height:28vh;font:1.14rem/1.7 var(--serif)}
+.editor .remove {color:var(--danger);margin-left:auto}
+.editor .links {gap:6px}
+.editor .status:empty {padding:9px}
+body:has(dialog[open]) {overflow:hidden}
+@media(max-width:540px){
+ .filters {flex-direction:column}
+ .journal-page {padding-left:14px}
+ .filters select {max-width:none}
+ .editor .remove {margin:0}
+ .note-tools {min-height:78px}
+ .note-tools .button,.journal-page .button {padding-inline:5px;font-size:.89rem;gap:4px}
+ .note-tools .links a {font-size:.86rem}
+}

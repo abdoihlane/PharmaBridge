@@ -49,6 +49,14 @@ function sessionValue(key) {
 }
 const student = sessionValue('token') && sessionValue('username');
 
+let progressRequest;
+function studyProgress() {
+  if (!progressRequest) {
+    progressRequest = getJSON('/api/results/progress', {Authorization:'Bearer ' + sessionValue('token')});
+  }
+  return progressRequest;
+}
+
 (() => {
   const page = location.pathname.split('/').pop().split('.')[0] || 'index';
   const links = [['index','Home'],['courses','Courses'],['exams','Exams'],['dashboard','Progress'],['ai-assistant','Assistant']];
@@ -63,6 +71,8 @@ const student = sessionValue('token') && sessionValue('username');
     <nav aria-label="Main">${links.map(([path,label]) =>
       `<a ${active===path?'aria-current="page"':''} href="${path==='dashboard'&&!student?'login.html?next=progress':path+'.html'}">${label}</a>`).join('')}</nav>
     <div class="actions">
+    ${student?`<a href="notebook.html" class="book-link" aria-label="My notebook" title="My notebook" ${page==='notebook'?'aria-current="page"':''}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M2 8h4m-4 4h4m-4 4h4M13 8h4m-4 4h3"/></svg> <span>Notebook</span></a>`:''}
     <button class="button quiet" id="theme" aria-label="Dark mode" title="Toggle dark mode">
       <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
       <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
@@ -87,10 +97,16 @@ const student = sessionValue('token') && sessionValue('username');
     else location.reload();
   }
   window.addEventListener('pageshow', e => {
-    if (e.persisted && (account !== sessionValue('token') || ['index','dashboard','lesson','courses'].includes(page))) refreshSession();
+    if (e.persisted && (account !== sessionValue('token') || ['index','dashboard','lesson','courses','notebook'].includes(page))) {
+      document.body.replaceChildren();
+      refreshSession();
+    }
   });
   window.addEventListener('storage', e => {
-    if (e.key === 'token' && account !== sessionValue('token')) refreshSession();
+    if ((!e.key || e.key === 'token') && account !== sessionValue('token')) {
+      document.body.replaceChildren();
+      refreshSession();
+    }
   });
   if (!student) return;
   const profile = header.querySelector('.profile');
@@ -104,6 +120,7 @@ const student = sessionValue('token') && sessionValue('username');
     }
   });
   header.querySelector('#logout').onclick = () => {
+    localStorage.removeItem('pharmalab.notebook.session');
     localStorage.removeItem('username');
     localStorage.removeItem('token');
     location.href = 'index.html';

@@ -219,6 +219,8 @@ async function run() {
       });
     });
     browser = await chromium.launch({executablePath:process.env.CHROMIUM});
+    await require('./companion.cjs')(browser,url);
+    if (process.argv.includes('--companion')) return;
     await recovery(browser,url);
     await Promise.all([320,390,768,1366].map(width => journey(browser,url,width)));
   } finally {

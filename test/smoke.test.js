@@ -74,6 +74,7 @@ test('serves pages and isolates saved history by account', { timeout: 15000 }, a
       '/exams.html': /<title>Exams/i,
       '/exam-taking.html': /<title>Take Exam/i,
       '/dashboard.html': /<title>Dashboard/i,
+      '/notebook.html': /<title>My notebook/i,
     };
     for (const [page, expectedTitle] of Object.entries(pages)) {
       const response = await request(page);

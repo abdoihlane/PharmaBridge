@@ -89,6 +89,7 @@ function readLesson(course, lesson) {
   document.title = lesson.title + ' · Pharma Lab';
   const index = course.lessons.indexOf(lesson);
   add(page, 'small', 'Lesson ' + (index+1) + ' of ' + course.lessons.length + ' · ' + lesson.duration);
+  attachNotebook(add(page,'div','','note-tools'),lesson);
   if (!stored) add(page,'p','Browser storage unavailable. Your place will not be saved.','status error');
   const goals = add(page,'section','','goals');
   add(goals,'h2','Learning objectives');

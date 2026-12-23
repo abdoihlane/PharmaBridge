@@ -1,0 +1,88 @@
+const assert = require('node:assert/strict');
+const {randomBytes} = require('node:crypto');
+const path = require('node:path');
+
+module.exports = async function companion(browser, baseURL) {
+  const context = await browser.newContext({baseURL,viewport:{width:320,height:740},colorScheme:'dark'});
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const secret = randomBytes(12).toString('hex');
+  const note = 'Revisit the diagram <b>tomorrow</b>';
+  const capture = async name => {
+    await page.evaluate(() => document.fonts.ready);
+    const width = page.viewportSize().width;
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,name);
+    if (process.env.QA_SCREENSHOTS) await page.screenshot({
+      path:path.join(process.env.QA_SCREENSHOTS,width+'-'+name+'.jpg'),fullPage:true,animations:'disabled'
+    });
+  };
+  async function login(username) {
+    await page.goto('/login.html?next=notebook');
+    await page.fill('#username', username);
+    await page.fill('#password', secret);
+    await page.click('button[type=submit]');
+    await page.waitForSelector('.filters');
+  }
+  async function logout() {
+    await page.click('.profile summary');
+    await page.click('#logout');
+    await page.waitForSelector('[href="register.html"]');
+  }
+  for (const username of ['Ana','Jo']) {
+    const response = await page.request.post('/api/auth/register',{data:{username,password:secret}});
+    assert.equal(response.status(),201);
+  }
+  await login('Ana');
+  await page.getByText('Your first page is ready.').waitFor();
+  await capture('empty-notebook');
+  await page.goto('/lesson.html?id=s1-l1');
+  await page.click('.bookmark');
+  await page.waitForSelector('.bookmark[aria-pressed=true]');
+  await page.click('.write-note');
+  await page.fill('textarea',note);
+  await capture('editor');
+  await page.keyboard.press('Control+Enter');
+  await page.getByText('Edit note').waitFor();
+  await page.reload();
+  await page.waitForSelector('.bookmark[aria-pressed=true]');
+  await page.click('.book-link');
+  await page.waitForSelector('.handnote');
+  assert.equal(await page.innerText('.handnote'), note);
+  assert.equal(await page.locator('.handnote b').count(),0);
+  assert.equal(await page.evaluate(value => JSON.stringify(localStorage).includes(value),note),false);
+  await page.fill('input[type=search]','tomorrow');
+  await page.selectOption('select','bookmark');
+  await capture('notebook');
+  await page.click('.write-note');
+  await page.fill('textarea','Revised text');
+  await page.click('.editor .button');
+  await page.getByText('Clear filters').click();
+  await page.getByText('Revised text').waitFor();
+  const other = await page.context().newPage();
+  await other.goto('/notebook.html');
+  await other.waitForSelector('.handnote');
+  await logout();
+  await other.waitForSelector('main a[href*="login"]');
+  assert.equal(await other.locator('.handnote').count(),0);
+  await other.close();
+  await login('Jo');
+  assert.equal(await page.locator('.journal-page').count(),0);
+  await logout();
+  await login('Ana');
+  await page.getByText('Revised text').waitFor();
+  await page.selectOption('select','note');
+  await page.click('.journal-page h2 a');
+  await page.waitForURL('**/lesson.html?id=s1-l1');
+  await page.click('.write-note');
+  page.once('dialog', dialog => dialog.accept());
+  await page.click('.editor .remove');
+  await page.getByText('Add note').waitFor();
+  await page.click('.book-link');
+  await page.click('.bookmark');
+  await page.getByText('Your first page is ready.').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('Notebook, switching accounts, returning login and cross-tab logout passed');
+  await context.close();
+};

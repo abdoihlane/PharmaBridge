@@ -28,9 +28,17 @@ reveal.onclick = () => {
 };
 const params = new URLSearchParams(location.search);
 const progress = params.get('next') === 'progress';
+const notebook = params.get('next') === 'notebook';
+const lesson = params.get('lesson');
+const next = progress ? 'dashboard.html' : notebook ? 'notebook.html'
+  : lesson ? 'lesson.html?id=' + encodeURIComponent(lesson) : 'index.html';
+const forward = new URLSearchParams();
+if (progress || notebook) forward.set('next',params.get('next'));
+else if (lesson) forward.set('lesson',lesson);
+form.querySelector('a').search = forward.toString();
+if (notebook || lesson) document.querySelector('.account section p').textContent =
+  'Your notebook is saved only in this browser on this device.';
 if (progress) {
-  const alternate = form.querySelector('a');
-  alternate.search = '?next=progress';
   if (form.dataset.action === 'login') {
     document.querySelector('.account section p').textContent = 'Log in to see your quiz history and topics to review.';
   }
@@ -48,6 +56,7 @@ form.onsubmit = async event => {
   clearFeedback();
   if (!username.value.trim()) return correct(username, 'Enter a username.');
   if (!password.value) return correct(password, 'Enter your password.');
+  const secret = password.value;
   const label = submit.textContent;
   submit.textContent = form.dataset.action === 'register' ? 'Creating account…' : 'Logging in…';
   submit.disabled = true;
@@ -55,7 +64,7 @@ form.onsubmit = async event => {
     const res = await fetch('/api/auth/' + form.dataset.action, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({username:username.value.trim(), password:password.value})
+      body: JSON.stringify({username:username.value.trim(), password:secret})
     });
     const data = await res.json();
     if (!res.ok) {
@@ -65,11 +74,17 @@ form.onsubmit = async event => {
       return;
     }
     if (form.dataset.action === 'register') {
-      location.href = progress ? 'login.html?created&next=progress' : 'login.html?created';
+      location.href = 'login.html?created' + (forward.size ? '&' + forward : '');
     } else {
+      // Notebook availability must never block a successful sign-in.
+      const envelope = await notebookStore.unlock(data, secret).catch(() => null);
+      localStorage.removeItem(notebookStore.session);
       localStorage.setItem('username', data.username);
       localStorage.setItem('token', data.token);
-      location.href = progress ? 'dashboard.html' : 'index.html';
+      if (envelope) {
+        try { localStorage.setItem(notebookStore.session, envelope); } catch {}
+      }
+      location.href = next;
     }
   } catch {
     message.textContent = 'Unable to sign in or register. Check your connection and browser storage.';
