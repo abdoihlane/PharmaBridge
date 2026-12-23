@@ -1,26 +1,23 @@
 const jwt = require('jsonwebtoken');
+const { get, asyncRoute } = require('../lib/sqlite');
 
-/**
- * JWT authentication middleware.
- * Verifies the Bearer token from the Authorization header
- * and attaches userId and username to the request object.
- */
-module.exports = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+module.exports = asyncRoute(async (req, res, next) => {
+  const bearer = /^Bearer +([^\s]+)$/i.exec(req.headers.authorization || '');
+  if (!bearer) return res.status(401).json({ error: 'No token provided' });
+  const invalid = () => res.status(403).json({ error:'Invalid or expired token' });
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'No token provided' });
-  }
-
-  const token = authHeader.split(' ')[1];
-
+  let claims;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = decoded.userId;
-    req.username = decoded.username;
-    next();
-  } catch (err) {
-    console.error('Auth middleware error:', err.message);
-    return res.status(403).json({ error: 'Invalid or expired token' });
+    claims = jwt.verify(bearer[1], process.env.JWT_SECRET, { algorithms:['HS256'] });
+  } catch {
+    return invalid();
   }
-};
+  // A missing identity must never fall through to the anonymous attempt path.
+  if (!Number.isSafeInteger(claims?.userId) || claims.userId < 1 ||
+      typeof claims.username !== 'string' || !Number.isFinite(claims.exp)) return invalid();
+  const account = await get('SELECT id FROM users WHERE id = ? AND username = ?', claims.userId, claims.username);
+  if (!account) return invalid();
+  req.userId = account.id;
+  req.username = claims.username;
+  next();
+});

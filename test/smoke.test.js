@@ -24,21 +24,24 @@ test('startup refuses an empty JWT secret before opening SQLite', async (t) => {
   await assert.rejects(require('node:fs/promises').access(path.join(cwd, 'unused.sqlite')), { code: 'ENOENT' });
 });
 
-test('serves pages and isolates saved history by account', { timeout: 15000 }, async (t) => {
+test('serves pages and isolates saved history by account', { timeout: 30000 }, async (t) => {
   const cwd = await mkdtemp(path.join(tmpdir(), 'pharmabridge-smoke-'));
   const databasePath = path.join(cwd, 'db', 'test.sqlite');
+  const secret = randomBytes(32).toString('hex');
   const child = spawn(process.execPath, [serverPath], {
     cwd,
     env: {
       ...process.env,
       HOST: '127.0.0.1',
       PORT: '0',
-      JWT_SECRET: randomBytes(32).toString('hex'),
+      JWT_SECRET: secret,
       DATABASE_PATH: databasePath,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
+  let log = '';
+  for (const stream of [child.stdout,child.stderr]) stream.on('data',chunk => { log += chunk; });
   const closed = new Promise(resolve => child.once('close', resolve));
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) child.kill();
@@ -126,6 +129,53 @@ test('serves pages and isolates saved history by account', { timeout: 15000 }, a
 
   const pathFor = id => '/api/exams/attempts/' + id;
   const submit = (id, answers, token, extras = {}) => request(pathFor(id) + '/submit', 'POST', { answers, ...extras }, token);
+
+  await t.test('credentials reject malformed input and registration limits without interrupting login', async () => {
+    for (const endpoint of ['register','login']) {
+      for (const invalid of [undefined,[],{username:42,password},{username:'   ',password},
+        {username:'bad\0name',password},{...alice,password:['bad']},{...alice,password:{}}]) {
+        const response = await request('/api/auth/' + endpoint,'POST',invalid);
+        assert.equal(response.status,400);
+      }
+    }
+    assert.equal((await request('/api/auth/register','POST',{username:'x'.repeat(257),password})).status,400);
+    assert.equal((await request('/api/auth/register','POST',{username:'new',password:'é'.repeat(37)})).status,400);
+    assert.equal((await request('/api/auth/register','POST',alice)).status,409);
+    assert.equal((await request('/api/auth/login','POST',alice)).status,200);
+  });
+
+  await t.test('invalid media, malformed JSON and excessive bodies fail cleanly', async () => {
+    for (const [type,body,expected] of [
+      ['text/plain','{}',415],['application/json','{"username":',400],
+      ['application/json; charset=unsupported','{}',415],
+      ['application/json',JSON.stringify({username:'x'.repeat(17000)}),413]
+    ]) {
+      const res = await fetch(base + '/api/auth/login',{method:'POST',headers:{'Content-Type':type},body});
+      assert.equal(res.status,expected);
+      assert.ok((await res.json()).error);
+    }
+    assert.equal((await request('/api/exams/chem-midterm/attempts','POST',[])).status,400);
+  });
+
+  await t.test('expired, incomplete and mismatched sessions cannot access accounts or guest attempts', async () => {
+    const jwt = require('jsonwebtoken');
+    const {userId,username} = jwt.decode(aliceToken);
+    const guest = await start();
+    const owned = await start(aliceToken);
+    const expired = jwt.sign({userId,username}, secret, {expiresIn:-60});
+    for (const token of [expired, jwt.sign({username},secret,{expiresIn:60}),
+      jwt.sign({userId,username:bob.username},secret,{expiresIn:60}), jwt.sign({userId,username},secret)]) {
+      assert.equal((await request('/api/results','GET',undefined,token)).status,403);
+      assert.equal((await request('/api/results/progress','GET',undefined,token)).status,403);
+      assert.equal((await request('/api/exams/chem-midterm/attempts','POST',undefined,token)).status,403);
+      for (const row of [guest,owned]) {
+        assert.equal((await request(pathFor(row.attemptId),'GET',undefined,token)).status,403);
+        assert.equal((await submit(row.attemptId,[null,null,null],token)).status,403);
+      }
+    }
+    assert.equal((await request(pathFor(owned.attemptId),'GET',undefined,aliceToken)).status,200);
+    assert.equal((await request(pathFor(guest.attemptId))).status,200);
+  });
 
   await t.test('results need login and the legacy score-writing route is disabled', async () => {
     assert.equal((await request('/api/results')).status, 401);
@@ -217,5 +267,52 @@ test('serves pages and isolates saved history by account', { timeout: 15000 }, a
     const bobProgress = await progress(bobToken);
     assert.equal(bobProgress.attempts, 1);
     assert.equal(bobProgress.topics.find(t => t.lessonId === 's2-l2').correct, 2);
+  });
+
+  await t.test('conflicting concurrent submissions preserve a single owner result even after expiry', async () => {
+    const {attemptId} = await start(bobToken);
+    const choices = [[null,null,null],[0,1,0],[0,2,0]];
+    const responses = await Promise.all(choices.map(answers => submit(attemptId,answers,bobToken)));
+    const rows = await Promise.all(responses.map(r => {
+      assert.equal(r.status,200);
+      return r.json();
+    }));
+    for (const row of rows) assert.deepEqual(row,rows[0]);
+    await changeFixture('UPDATE exam_attempts SET expires_at = 0 WHERE id = ?',attemptId);
+    assert.deepEqual(await (await submit(attemptId,choices[0],bobToken)).json(),rows[0]);
+    assert.equal((await submit(attemptId,choices[0],aliceToken)).status,404);
+    assert.equal((await request(pathFor(attemptId),'GET',undefined,aliceToken)).status,404);
+    const history = await (await request('/api/results','GET',undefined,bobToken)).json();
+    assert.equal(history.filter(r => r.id === attemptId).length,1);
+  });
+
+  await t.test('a failed submission write preserves the original deadline and can be retried', async () => {
+    const attempt = await start(aliceToken);
+    await changeFixture(`CREATE TRIGGER reject_update BEFORE UPDATE ON exam_attempts
+      BEGIN SELECT RAISE(FAIL, 'private-database-detail'); END`);
+    const choices = [0,2,0];
+    const failed = await submit(attempt.attemptId,choices,aliceToken);
+    assert.equal(failed.status,500);
+    assert.doesNotMatch(await failed.text(),/private-database-detail|sqlite/i);
+    await changeFixture('DROP TRIGGER reject_update');
+    const resumed = await request(pathFor(attempt.attemptId),'GET',undefined,aliceToken);
+    assert.equal((await resumed.json()).expiresAt,attempt.expiresAt);
+    const accepted = await submit(attempt.attemptId,choices,aliceToken);
+    assert.equal(accepted.status,200);
+    assert.equal((await accepted.json()).score,67);
+  });
+
+  await t.test('database failures omit private details, leave the app running and permit recovery', async () => {
+    await changeFixture(`CREATE TRIGGER reject_insert BEFORE INSERT ON users
+      BEGIN SELECT RAISE(FAIL, 'private-database-detail'); END`);
+    const account = {username:'synthetic-recovery',password};
+    const response = await request('/api/auth/register','POST',account);
+    assert.equal(response.status,500);
+    assert.deepEqual(await response.json(),{error:'Something went wrong. Please try again.'});
+    await changeFixture('DROP TRIGGER reject_insert');
+    assert.equal((await request('/api/auth/register','POST',account)).status,201);
+    for (const value of ['private-database-detail',password,account.username,aliceToken,bobToken]) {
+      assert.ok(!log.includes(value));
+    }
   });
 });

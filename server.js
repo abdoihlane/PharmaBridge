@@ -18,6 +18,13 @@ const db = require('./database.js');
 app.use(cors());
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
+  if (Number(req.headers['content-length']) > 16384) {
+    return res.status(413).json({ error:'Request too large' });
+  }
+  if (req.method === 'POST' && (Number(req.headers['content-length']) > 0 || req.headers['transfer-encoding'])
+      && !req.is('application/json')) {
+    return res.status(415).json({ error:'Send JSON with Content-Type application/json' });
+  }
   next();
 });
 app.use(express.json({ limit: '16kb' }));
@@ -40,6 +47,11 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON' });
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
+  if (err.status === 415) return res.status(415).json({ error:'Unsupported request encoding' });
+  if (err.status === 400) return res.status(400).json({ error:'Invalid request' });
+  if (err.code === 'SQLITE_BUSY' || err.code === 'SQLITE_LOCKED') {
+    return res.status(503).set('Retry-After','1').json({ error:'Storage busy. Please try again.' });
+  }
   console.error('Request failed:', err.code || err.name);
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });

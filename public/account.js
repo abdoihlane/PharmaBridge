@@ -68,6 +68,8 @@ form.onsubmit = async event => {
     });
     const data = await res.json();
     if (!res.ok) {
+      if (res.status === 400) return correct(data.error.includes('shorter password') ? password : username, data.error);
+      if (res.status === 413) return correct(username, 'Your details are too long. Shorten your username or password.');
       if (res.status === 409) return correct(username, 'That username is taken. Choose another or log in.');
       if (res.status === 401) return correct(password, 'Check your username and password, then try again.');
       message.textContent = 'Could not complete your request. Please try again.';

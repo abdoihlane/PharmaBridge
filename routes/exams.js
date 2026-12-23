@@ -17,6 +17,8 @@ function summary(exam) {
 }
 
 function optionalAuth(req, res, next) {
+  // Record arrival after parsing the complete body, before account/database lookups.
+  req.receivedAt = Date.now();
   if (req.headers.authorization !== undefined) return auth(req, res, next);
   next();
 }
@@ -26,6 +28,7 @@ router.get('/', (req, res) => {
 });
 
 router.post('/:examId/attempts', optionalAuth, asyncRoute(async (req, res) => {
+  if (Array.isArray(req.body)) return res.status(400).json({ error:'Expected a JSON object' });
   const exam = exams.find(candidate => candidate.id === req.params.examId);
   if (!exam) return res.status(404).json({ error: 'Exam not found' });
 
@@ -62,7 +65,7 @@ router.get('/attempts/:attemptId', optionalAuth, asyncRoute(async (req, res) => 
 }));
 
 router.post('/attempts/:attemptId/submit', optionalAuth, asyncRoute(async (req, res) => {
-  const receivedAt = Date.now();
+  const receivedAt = req.receivedAt;
   const owner = req.userId ?? null;
   const row = await get('SELECT * FROM exam_attempts WHERE id = ? AND user_id IS ?', req.params.attemptId, owner);
   if (!row) return res.status(404).json({ error: 'Attempt not found' });
