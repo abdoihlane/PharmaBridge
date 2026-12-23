@@ -108,5 +108,38 @@ module.exports = async function companion(browser, baseURL) {
   assert.equal(await page.locator('#progress-list .revision-row').count(),2);
   assert.deepEqual(errors,[]);
   console.log('Revision queue, lesson links, undo and requeue passed');
+  await page.goto('/lesson.html?id=s1-l1');
+  await page.click('.focus-toggle');
+  await page.click('[aria-label="Increase reading text size"]');
+  await page.click('.outline summary');
+  await capture('outline-focus');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('.outline .surface'),false);
+  await page.keyboard.press(']');
+  await page.waitForURL('**/lesson.html?id=s1-l2');
+  await page.waitForSelector('.focused .reader');
+  assert.equal(await page.innerText('output'),'115%');
+  assert.equal(await page.isVisible('header'),false);
+  const lesson = require('../data/courses.json').courses[0].lessons[1];
+  assert.deepEqual(await page.locator('.reader article p').allTextContents(),lesson.paragraphs);
+  await page.evaluate(() => scrollTo(0,document.body.scrollHeight));
+  await page.waitForFunction(() => document.querySelector('progress').value === 100);
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.endsWith(':s1-l2')));
+  await page.reload();
+  await page.waitForFunction(() => scrollY > 0);
+  for (const width of [320,390,768,1366]) {
+    await page.setViewportSize({width,height:740});
+    await page.emulateMedia({colorScheme:width === 320 ? 'dark' : 'light'});
+    await capture('focus');
+  }
+  await page.keyboard.press('[');
+  await page.waitForURL('**/lesson.html?id=s1-l1');
+  await page.waitForSelector('.focused .reader');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('header');
+  await page.click('[aria-label="Decrease reading text size"]');
+  assert.equal(await page.innerText('output'),'100%');
+  assert.deepEqual(errors,[]);
+  console.log('Focus, keyboard, text size, reading progress, resume and content parity passed');
   await context.close();
 };

@@ -89,7 +89,7 @@ function readLesson(course, lesson) {
   document.title = lesson.title + ' · Pharma Lab';
   const index = course.lessons.indexOf(lesson);
   add(page, 'small', 'Lesson ' + (index+1) + ' of ' + course.lessons.length + ' · ' + lesson.duration);
-  attachNotebook(add(page,'div','','note-tools'),lesson);
+  const notebookReady = attachNotebook(add(page,'div','','note-tools'),lesson);
   if (!stored) add(page,'p','Browser storage unavailable. Your place will not be saved.','status error');
   const goals = add(page,'section','','goals');
   add(goals,'h2','Learning objectives');
@@ -127,10 +127,11 @@ function readLesson(course, lesson) {
     window.scrollTo(0,0);
     main.focus({preventScroll:true});
   };
+  readingControls(page,course,lesson,text);
   const details = quizInfo(page, lesson.examId);
   // The initial layout may only have requested the header fonts. Wait for
   // the reader's fonts and the final page height before restoring scroll.
-  Promise.all([details, review, document.fonts.load('500 32px Source'), document.fonts.load('400 20px Source')])
+  Promise.all([details, review, notebookReady, document.fonts.load('500 32px Source'), document.fonts.load('400 20px Source')])
     .catch(() => {}) // Reading works with fallback fonts too.
     .then(() => document.fonts.ready)
     .then(() => {

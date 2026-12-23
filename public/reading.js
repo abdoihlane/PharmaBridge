@@ -33,7 +33,7 @@ const readingPlace = (() => {
     function persist() {
       if (!changed) return;
       changed = false;
-      const index = sections.findLastIndex(node => node.offsetTop <= scrollY);
+      const index = sections.findLastIndex(node => node.offsetHeight && node.offsetTop <= scrollY);
       const section = sections[index];
       try {
         if (!section || scrollY < 24) localStorage.removeItem(key);
