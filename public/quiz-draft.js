@@ -1,7 +1,7 @@
 // The tab stores a pointer and selections. Only the server decides whether
 // an attempt can still be resumed and how much time remains.
 function quizDraftKey(id) {
-  const user = localStorage.getItem('token') ? localStorage.getItem('username') : null;
+  const user = student || null;
   return 'pharmabridge-attempt:' + JSON.stringify([user, id]);
 }
 

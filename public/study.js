@@ -1,39 +1,62 @@
 const main = document.querySelector('main');
 const params = new URLSearchParams(location.search);
-function add(parent, tag, text, css = '') {
-  const node = document.createElement(tag);
-  node.className = css;
-  node.textContent = text;
-  parent.append(node);
-  return node;
-}
-function link(parent, title, href, css) {
-  const node = add(parent, 'a', title, css);
-  node.href = href;
-  return node;
-}
-function lessonLink(parent, lesson, label, css) {
-  return link(parent, label, 'lesson.html?id=' + encodeURIComponent(lesson.id), css);
-}
-function indexEntry(course) {
-  const section = add(main, 'section', '', 'subject');
-  const head = add(section, 'div', '');
-  if (['s1','s2'].includes(course.id)) {
-    const photo = add(head, 'img', '');
-    photo.alt = '';
-    photo.src = course.id + '.webp';
+function indexEntry(parent, course, lessons, outline = false) {
+  const section = add(parent, 'section', '', 'subject');
+  const head = add(section, 'div');
+  coursePhoto(head, course.id);
+  const [semester, subject] = course.title.split(': ');
+  add(head, 'div', semester + ' · ' + course.lessons.length + ' lessons', 'kicker');
+  if (outline) {
+    add(head, 'h1', subject || semester);
+    document.title = course.title + ' · Pharma Lab';
+  } else {
+    courseLink(add(head, 'h2'), course, subject || semester, '');
   }
-  add(head, 'div', course.lessons.length + ' lessons', 'kicker');
-  const title = add(head, 'h2', '');
-  link(title, course.title, 'lesson.html?course=' + encodeURIComponent(course.id));
   add(head, 'p', course.description);
-  const list = add(section, 'div', '');
-  course.lessons.forEach((lesson,i) => {
-    const row = lessonLink(list, lesson, '', 'row');
-    add(row, 'span', String(i+1).padStart(2,'0'), 'term');
-    add(row, 'strong', lesson.title);
+  const list = add(section, 'div');
+  const last = readingPlace.recent()[0];
+  for (const lesson of lessons) {
+    const row = lessonLink(list, lesson, '');
+    add(row, 'span', String(course.lessons.indexOf(lesson)+1).padStart(2,'0'), 'term');
+    const title = add(row, 'span');
+    add(title, 'strong', lesson.title);
+    add(title, 'small', lesson.goals.join(' · '));
+    if (lesson.id === last) add(title, 'small', 'Last opened', 'last');
     add(row, 'small', lesson.duration);
-  });
+  }
+  if (outline && lessons.length) {
+    const start = lessons.find(l => l.id === last);
+    lessonLink(head, start || lessons[0], start ? 'Resume reading →' : 'Start course →', 'button');
+    quizInfo(list, lessons[0].examId);
+  }
+}
+function indexPage(courses) {
+  const top = add(main, 'div', '', 'line');
+  add(top, 'h1', 'Courses');
+  if (!courses.length) return add(main, 'p', 'No courses available yet.');
+  const search = add(top, 'input', '', 'control');
+  search.type = 'search';
+  search.placeholder = 'Search lessons, topics or drugs';
+  search.setAttribute('aria-label', search.placeholder);
+  const results = add(main, 'div');
+  results.setAttribute('aria-live', 'polite');
+  function filter() {
+    results.replaceChildren();
+    for (const course of courses) {
+      const matches = findLessons(course, search.value);
+      if (matches.length) indexEntry(results, course, matches);
+    }
+    if (!results.childElementCount) {
+      add(results, 'p', 'No lessons found. Try a different term.', 'status');
+      add(results, 'button', 'Clear search', 'button quiet').onclick = () => {
+        search.value = '';
+        filter();
+        search.focus();
+      };
+    }
+  }
+  search.oninput = filter;
+  filter();
 }
 async function quizInfo(parent, id) {
   const box = add(parent, 'aside', 'Loading quiz details…', 'quiz-note stack');
@@ -54,18 +77,19 @@ async function quizInfo(parent, id) {
 }
 function readLesson(course, lesson) {
   const page = add(main, 'div', '', 'reader');
-  readingPlace.save(lesson.id);
+  const stored = readingPlace.save(lesson.id);
   const crumbs = add(page, 'div', '', 'crumbs');
   crumbs.setAttribute('role', 'navigation');
   crumbs.setAttribute('aria-label', 'Breadcrumb');
   link(crumbs, 'Courses', 'courses.html');
   crumbs.append(' / ');
   const outline = 'lesson.html?course=' + encodeURIComponent(course.id);
-  link(crumbs, course.title, outline);
+  link(crumbs, course.title.split(': ').pop(), outline);
   add(page, 'h1', lesson.title);
   document.title = lesson.title + ' · Pharma Lab';
   const index = course.lessons.indexOf(lesson);
   add(page, 'small', 'Lesson ' + (index+1) + ' of ' + course.lessons.length + ' · ' + lesson.duration);
+  if (!stored) add(page,'p','Browser storage unavailable. Your place will not be saved.','status error');
   const goals = add(page,'section','','goals');
   add(goals,'h2','Learning objectives');
   const items = add(goals,'ul','');
@@ -73,7 +97,9 @@ function readLesson(course, lesson) {
   const text = add(page,'article','','stack');
   // Emphasize only exact phrases already present in the objectives and text.
   const terms = lesson.goals.flatMap(goal => goal.split(/ vs\. | and /i))
-    .filter(term => term.length >= 4 && /^[a-z ]+$/i.test(term));
+    .concat(['mass number','aspirin','acetylsalicylic acid','2-acetyloxybenzoic acid','covalent bond',
+      'hydroxyl group','ADME','agonist','antagonist','affinity','efficacy'])
+    .filter(term => term.length >= 4 && /^[a-z0-9 -]+$/i.test(term));
   const pattern = terms.length && new RegExp('\\b(' + terms.join('|') + ')\\b', 'ig');
   const seen = new Set();
   for (const para of lesson.paragraphs) {
@@ -89,34 +115,30 @@ function readLesson(course, lesson) {
   const source = add(page,'div','','reference');
   add(source,'h2','Reference','kicker');
   link(source,lesson.source.title,lesson.source.url);
-  const turn = add(page,'div','','line');
+  const turn = add(page,'div','','line turns');
   const prev = course.lessons[index-1], next = course.lessons[index+1];
-  if (prev) lessonLink(turn,prev,'← Previous · '+prev.title);
-  if (next) lessonLink(turn,next,'Next · '+next.title+' →');
+  if (prev) lessonLink(turn,prev,'← Previous · '+prev.title,'');
+  if (next) lessonLink(turn,next,'Next · '+next.title+' →','');
   link(page, 'Back to course outline', outline, 'back');
-  quizInfo(page,lesson.examId);
+  const top = add(page,'button','Back to top ↑','button quiet');
+  top.onclick = () => {
+    window.scrollTo(0,0);
+    main.focus({preventScroll:true});
+  };
+  const details = quizInfo(page, lesson.examId);
+  Promise.all([document.fonts.ready, details]).then(() => {
+    readingPlace.track(lesson.id, [page, goals, ...text.children, source, turn, page.lastElementChild]);
+  });
 }
 async function loadStudy() {
-  const response = await fetch('/data/courses.json');
-  if (!response.ok) throw new Error();
-  const { courses } = await response.json();
+  const {courses} = await getJSON('/data/courses.json');
   main.replaceChildren();
-  if (location.pathname.endsWith('courses.html')) {
-    add(main,'div','Study materials','kicker');
-    add(main,'h1','Course index');
-    courses.forEach(indexEntry);
-    if (!courses.length) add(main,'p','No courses available yet.');
-    return;
-  }
+  if (location.pathname.endsWith('courses.html')) return indexPage(courses);
   const id = params.get('id');
   const course = courses.find(c => id ? c.lessons.some(l => l.id===id) : c.id===params.get('course'));
   if (course && id) return readLesson(course,course.lessons.find(l => l.id===id));
-  link(main,'← All courses','courses.html');
-  add(main,'h1',course ? 'Course outline' : 'Lesson or course not found');
-  if (course) indexEntry(course);
+  link(main,'← All courses','courses.html','back');
+  if (course) indexEntry(main, course, course.lessons, true);
+  else add(main,'h1','Lesson or course not found');
 }
-loadStudy().catch(() => {
-  main.replaceChildren();
-  add(main,'p','Could not load study material.','status error');
-  link(main,'Return to courses','courses.html');
-});
+loadStudy().catch(() => retry(main, 'Could not load study material.'));

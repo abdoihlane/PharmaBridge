@@ -1,76 +1,80 @@
-const username = localStorage.getItem('username');
-if (localStorage.getItem('token') && username) {
-  document.querySelector('#welcome').textContent = 'Welcome, ' + username;
-  const note = document.querySelector('#suggestion');
-  document.querySelector('#note').hidden = true;
+const date = new Date();
+document.querySelector('time').textContent = date.toLocaleDateString('en-US', {weekday:'long',month:'long',day:'numeric'});
+
+async function suggestReview() {
+  const section = document.querySelector('#suggestion');
+  try {
+    const {topics} = await getJSON('/api/results/progress', {Authorization:'Bearer ' + sessionValue('token')});
+    const review = topics.filter(t => t.total > t.correct).sort(byAccuracy)[0];
+    if (!review) return;
+    section.hidden = false;
+    add(section, 'h2', 'Review next');
+    topicLink(section, review);
+  } catch (error) {
+    section.hidden = false;
+    if ([401,403].includes(error.status)) {
+      link(section, 'Log in again to see your progress', 'login.html?next=progress');
+    } else retry(section, 'Could not load review suggestions.');
+  }
+}
+if (student) {
+  const heading = document.querySelector('#welcome');
+  heading.textContent = 'Welcome, ';
+  add(heading, 'em', student);
   document.querySelector('#progress').href = 'dashboard.html';
-  document.querySelector('#progress small').textContent = 'See your scores and topics to review.';
-  fetch('/api/results/progress', { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } })
-    .then(response => {
-      if (!response.ok) throw new Error();
-      return response.json();
-    }).then(({topics}) => {
-      const review = topics.filter(t => t.total && t.correct < t.total)
-        .sort((a,b) => a.correct/a.total - b.correct/b.total)[0];
-      if (!review) return;
-      const link = document.createElement('a');
-      link.href = 'lesson.html?id=' + encodeURIComponent(review.lessonId);
-      link.textContent = review.title;
-      note.append('Review next · ', link, ' · ' + review.correct + ' of ' + review.total + ' correct');
-      note.hidden = false;
-    }).catch(() => { /* The progress page handles retry and session recovery. */ });
+  document.querySelector('#progress small').textContent = 'See quiz scores and topics to review.';
+  suggestReview();
 }
 
 function showPlace(courses) {
   const lessons = courses.flatMap(course => course.lessons);
-  const last = lessons.find(lesson => lesson.id === readingPlace.get());
-  const lesson = last || lessons[0];
-  if (!lesson) return;
+  const recent = readingPlace.recent().map(id => lessons.find(l => l.id === id)).filter(Boolean);
+  const lesson = recent[0] || lessons[0];
+  const place = document.querySelector('#place');
+  if (!lesson) {
+    place.textContent = 'No lessons available yet.';
+    return;
+  }
   const next = document.querySelector('#next');
   next.href = 'lesson.html?id=' + encodeURIComponent(lesson.id);
-  next.textContent = last ? 'Continue studying →' : 'Start studying →';
-  const course = courses.find(item => item.lessons.includes(lesson));
-  document.querySelector('#place').textContent = lesson.title + ' · ' + lesson.duration;
-  document.querySelector('.desk .kicker').textContent = course.title;
+  next.textContent = recent.length ? 'Resume reading' : 'Start studying';
+  place.textContent = (recent.length ? 'Last opened' : 'First lesson') + ' · ' + lesson.title + ' · ' + lesson.duration.replace(" "," ");
+  if (recent.length) {
+    const section = document.querySelector('#recent');
+    section.hidden = false;
+    for (const item of recent) {
+      const row = lessonLink(section.querySelector('div'), item, '');
+      const label = add(row, 'span');
+      add(label, 'strong', item.title);
+      add(label, 'small', item.duration + ' read');
+    }
+    if (location.hash === '#recent') section.scrollIntoView();
+  } else if (student) {
+    const section = document.querySelector('#recent');
+    section.hidden = false;
+    add(section, 'p', 'Lessons you open in this browser will appear here.');
+  }
 }
 
 async function loadCourses() {
   const list = document.querySelector('#courses');
   try {
-    const response = await fetch('/data/courses.json');
-    if (!response.ok) throw new Error();
-    const { courses } = await response.json();
-    if (!courses.length) {
-      list.firstElementChild.textContent = 'No courses available yet.';
-      return;
-    }
+    const {courses} = await getJSON('/data/courses.json');
     showPlace(courses);
-    list.replaceChildren(...courses.map(course => {
-      const link = document.createElement('a');
-      link.className = 'row';
-      link.href = 'lesson.html?course=' + encodeURIComponent(course.id);
-      link.innerHTML = '<span><span class="term"></span><strong></strong><small></small></span>';
-      if (['s1','s2'].includes(course.id)) {
-        const image = new Image();
-        image.alt = '';
-        image.src = course.id + '.webp';
-        link.prepend(image);
-      }
-      const parts = course.title.split(': ');
-      if (parts.length > 1) link.querySelector('.term').textContent = parts.shift();
-      link.querySelector('strong').textContent = parts.join(': ');
+    list.textContent = courses.length ? '' : 'No courses available yet.';
+    for (const course of courses) {
+      const row = courseLink(list, course, '');
+      coursePhoto(row, course.id);
+      const label = add(row, 'span');
+      const [semester, subject] = course.title.split(': ');
+      if (subject) add(label, 'span', semester, 'term');
+      add(label, 'strong', subject || semester);
       const count = course.lessons.length;
-      link.querySelector('small').textContent = count + (count === 1 ? ' lesson' : ' lessons');
-      return link;
-    }));
+      add(label, 'small', count + (count === 1 ? ' lesson' : ' lessons'));
+    }
   } catch {
-    list.firstElementChild.className = 'status error';
-    list.firstElementChild.textContent = 'Courses could not load. Refresh the page to try again.';
+    document.querySelector('#place').textContent = 'Browse your subjects or try loading your lessons again.';
+    retry(list, 'Could not load courses.');
   }
 }
 loadCourses();
-
-// Back may restore an older account or reading position from the page cache.
-window.addEventListener('pageshow', event => {
-  if (event.persisted) location.reload();
-});

@@ -1,28 +1,42 @@
-.subject {display:grid;grid-template-columns:minmax(220px,1fr) 1.7fr;gap:6%;margin-top:32px;border-top:1px solid var(--ink);padding-top:26px}
-.subject img {width:100%;height:120px;object-fit:cover;margin-bottom:14px}
-.subject .row {justify-content:space-between}
-.subject .row small {white-space:nowrap;margin-left:auto}
+.line .control {max-width:365px}
+.subject {display:grid;grid-template-columns:minmax(250px,1fr) 1.7fr;gap:7%;margin-top:34px;border-top:1px solid var(--line);padding-top:30px}
+.subject img {display:block;width:100%;height:150px;object-fit:cover;border-radius:var(--radius);margin-bottom:20px}
+.subject .kicker {margin-bottom:6px}
+.subject h1 {font-size:clamp(2.1rem,3.1vw,2.75rem)}
+.subject h2 a {text-decoration:none;color:var(--ink)}
+.subject h2 a:hover {text-decoration:underline}
+.subject p {margin-top:9px}
+.subject .button {margin-top:20px}
+.subject .term {flex:none;white-space:nowrap}
+.subject .row>small {white-space:nowrap;margin-left:auto}
 .subject .row:after {margin-left:0}
-.reader {max-width:760px;margin:auto}
-.reader h1 {margin:22px 0}
-.reader article p {font:1.22rem/1.72 Georgia,serif;color:var(--ink)}
-.goals,.quiz-note {background:var(--tint);padding:22px;margin:26px 0}
-.goals ul {padding-left:22px;margin-bottom:0}
-.example {border-left:3px solid var(--accent);padding-left:20px}
-.reference {border-block:1px solid var(--line);padding-block:20px;margin-block:26px}
-.reader .line a {max-width:46%}
-@media(max-width:700px){
- .subject {display:block}
- .subject img {height:98px}
- .reader article p {font-size:1.13rem}
-}
-.reader {max-width:690px}
-.reader article {line-height:1.8}
-.reader article strong {color:var(--primary)}
-.goals {background:none;border-block:1px solid var(--line);padding:18px 0;line-height:1.8}
-.goals h2 {font-size:1.35rem}
+.last {color:var(--primary);font-weight:600}
+.reader {max-width:710px;margin:auto}
+.reader h1 {margin:18px 0 12px}
+.reader article p {font:1.26rem/1.78 var(--serif);color:var(--ink);font-variant-numeric:lining-nums;text-wrap:pretty}
+.reader article strong {font-weight:620;color:var(--primary)}
+.goals {margin:26px 0 32px;border-left:3px solid var(--primary);padding:4px 0 4px 22px}
+.goals ul {padding-left:19px;margin:8px 0 0;line-height:1.8}
+.goals li::marker {color:var(--primary)}
+.goals h2 {font-size:1.4rem}
+.quiz-note {margin:26px 0 0;background:var(--tint);padding:clamp(18px,4vw,32px);border-radius:var(--radius)}
+.quiz-note small {display:block}
+.quiz-note.stack>*+* {margin-top:10px}
+.quiz-note.stack .button {margin-top:22px}
+.reference {border-block:1px solid var(--line);padding-block:20px 14px;margin-block:28px 20px}
+.reference .kicker {margin:0}
+.turns a {max-width:47%;font-weight:600}
 .crumbs,.back {font-size:.95rem;color:var(--muted)}
-.crumbs a,.back,.reference a {display:inline-flex;align-items:center;min-height:44px}
-.crumbs a {max-width:100%}
-.back {margin-top:10px}
-.subject .row strong {line-height:1.4}
+.crumbs a,.back,.reference a {display:inline-flex;align-items:center;min-height:44px;max-width:100%}
+.back {margin-right:15px}
+@media(max-width:760px){
+ .subject {display:block;margin-top:24px;padding-top:20px}
+ .subject img {height:118px;margin-bottom:14px}
+ .subject .row {gap:10px}
+ .subject .row small {font-size:.82rem}
+ .reader article p {font-size:1.13rem}
+ .reader h1 {margin-top:10px}
+ .turns {display:block}
+ .turns a {display:flex;max-width:none}
+ .crumbs {font-size:.85rem}
+}
