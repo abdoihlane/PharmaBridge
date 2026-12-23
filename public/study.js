@@ -116,6 +116,7 @@ function readLesson(course, lesson) {
   const source = add(page,'div','','reference');
   add(source,'h2','Reference','kicker');
   link(source,lesson.source.title,lesson.source.url);
+  const review = revision.lessonPanel(source, lesson.id);
   const turn = add(page,'div','','line turns');
   const prev = course.lessons[index-1], next = course.lessons[index+1];
   if (prev) lessonLink(turn,prev,'← Previous · '+prev.title,'');
@@ -129,7 +130,7 @@ function readLesson(course, lesson) {
   const details = quizInfo(page, lesson.examId);
   // The initial layout may only have requested the header fonts. Wait for
   // the reader's fonts and the final page height before restoring scroll.
-  Promise.all([details, document.fonts.load('500 32px Source'), document.fonts.load('400 20px Source')])
+  Promise.all([details, review, document.fonts.load('500 32px Source'), document.fonts.load('400 20px Source')])
     .catch(() => {}) // Reading works with fallback fonts too.
     .then(() => document.fonts.ready)
     .then(() => {

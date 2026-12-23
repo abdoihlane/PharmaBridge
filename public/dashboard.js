@@ -34,10 +34,27 @@ function showHistory(results) {
   }
 }
 function showTopics({attempts, topics}) {
-  const review = topics.filter(t => t.total > t.correct).sort(byAccuracy);
-  note.textContent = !attempts ? 'Finish a quiz to see review suggestions.'
-    : review.length ? 'Based on all saved quizzes, with the lowest accuracy first.' : 'No missed questions so far.';
-  for (const topic of review) topicLink(list, topic);
+  const reviewed = document.querySelector('#reviewed');
+  const historyList = reviewed.querySelector('div');
+  function render(focusId) {
+    const {pending,done} = revision.queue(topics);
+    note.textContent = !attempts ? 'Finish a quiz to build your revision queue.'
+      : pending.length ? 'Lowest accuracy first across saved quizzes. A new miss brings a reviewed lesson back.'
+      : done.length ? 'Queue complete. A new miss will bring the lesson back.' : 'No missed questions so far.';
+    list.replaceChildren();
+    historyList.replaceChildren();
+    reviewed.hidden = !done.length;
+    if (pending.length) lessonLink(list,pending[0],'Start revision →','button').hash = 'review';
+    for (const [group,items] of [[list,pending],[historyList,done]]) {
+      for (const topic of items) {
+        const row = add(group,'div','','revision-row');
+        topicLink(row,topic);
+        const button = revision.toggleButton(row,topic,() => render(topic.lessonId),note);
+        if (topic.lessonId === focusId) button.focus();
+      }
+    }
+  }
+  render();
   for (const topic of topics.filter(t => t.correct === t.total)) {
     const group = document.querySelector(topic.total ? '#complete' : '#new');
     group.hidden = false;

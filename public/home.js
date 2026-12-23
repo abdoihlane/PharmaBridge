@@ -4,12 +4,14 @@ document.querySelector('time').textContent = date.toLocaleDateString('en-US', {w
 async function suggestReview() {
   const section = document.querySelector('#suggestion');
   try {
-    const {topics} = await getJSON('/api/results/progress', {Authorization:'Bearer ' + sessionValue('token')});
-    const review = topics.filter(t => t.total > t.correct).sort(byAccuracy)[0];
-    if (!review) return;
+    const {topics} = await studyProgress();
+    const {pending,done} = revision.queue(topics);
+    if (!pending.length && !done.length) return;
     section.hidden = false;
-    add(section, 'h2', 'Review next');
-    topicLink(section, review);
+    const line = add(section,'div','','line');
+    add(line,'h2',pending.length ? 'Review next' : 'Queue complete');
+    link(line,'View queue →','dashboard.html');
+    if (pending.length) topicLink(section,pending[0]);
   } catch (error) {
     section.hidden = false;
     if ([401,403].includes(error.status)) {

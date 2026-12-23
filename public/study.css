@@ -40,3 +40,7 @@
  .turns a {display:flex;max-width:none}
  .crumbs {font-size:.85rem}
 }
+.review-panel {border-top:1px solid var(--line);margin-top:14px;padding-top:18px}
+.review-panel .term {margin-bottom:6px}
+.review-panel .links {margin-top:8px;gap:4px 18px}
+.review-panel .button {color:var(--primary);background:var(--tint)}

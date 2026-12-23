@@ -10,13 +10,15 @@
 </head>
 <body>
   <script src="shell.js"></script>
+  <script src="revision.js"></script>
   <main class="wrap">
     <div class="split">
       <section class="stack">
         <div class="kicker" id="userGreeting">Progress</div>
-        <h1>What to review next</h1>
+        <h1>Revision queue</h1>
         <div id="progress-note" role="status">Loading progress…</div>
         <div id="progress-list"></div>
+        <section id="reviewed" hidden><h2>Reviewed on this device</h2><div></div></section>
         <section id="complete" hidden><h2>All answers correct</h2></section>
         <section id="new" hidden><h2>Not practiced yet</h2></section>
       </section>

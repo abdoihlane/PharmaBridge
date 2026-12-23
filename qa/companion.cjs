@@ -84,5 +84,29 @@ module.exports = async function companion(browser, baseURL) {
   await page.getByText('Your first page is ready.').waitFor();
   assert.deepEqual(errors,[]);
   console.log('Notebook, switching accounts, returning login and cross-tab logout passed');
+  await page.goto('/dashboard.html');
+  await page.getByText('Finish a quiz to build your revision queue.').waitFor();
+  async function blankPractice() {
+    await page.goto('/exams.html');
+    await page.locator('[data-quiz]').last().click();
+    await page.click('#check');
+    await page.click('#submit-btn');
+    await page.click('#review');
+    await page.waitForSelector('.revision-row');
+  }
+  await blankPractice();
+  await capture('queue');
+  await page.click('#progress-list a.button');
+  await page.click('.review-panel button');
+  await page.click('.review-panel a[href="dashboard.html"]');
+  await page.waitForSelector('#reviewed button');
+  await page.reload();
+  await page.click('#reviewed button');
+  assert.equal(await page.locator('#progress-list .revision-row').count(),2);
+  await page.locator('#progress-list button').first().click();
+  await blankPractice();
+  assert.equal(await page.locator('#progress-list .revision-row').count(),2);
+  assert.deepEqual(errors,[]);
+  console.log('Revision queue, lesson links, undo and requeue passed');
   await context.close();
 };

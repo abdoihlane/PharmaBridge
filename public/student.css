@@ -53,3 +53,12 @@ label {display:block;margin-bottom:8px;font-weight:600}
  .finder .line {gap:0}
  #clear {padding-left:0}
 }
+.revision-row {display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line)}
+.revision-row .row {flex:1;border:none}
+.revision-row button {color:var(--primary);font-size:.88rem}
+#reviewed h2 {font-size:1.5rem}
+@media(max-width:560px){
+ .revision-row {display:block}
+ .revision-row .row {padding-bottom:0}
+ .revision-row .button {padding-left:0}
+}
