@@ -1,9 +1,17 @@
-# PharmaBridge
+# Pharma Lab · PharmaBridge
 
-PharmaBridge is a pharmacy education prototype. Students can read short lessons,
-practice with timed quizzes, and see which topics to revisit. It uses
-Node/Express, SQLite, JSON course content, plain HTML/JavaScript, and the
-existing Tailwind CDN styles. It is not a clinical or pharmacy operations tool.
+A student-focused pharmacy learning prototype that joins short lessons, timed practice and actionable topic feedback in one interface.
+
+| Learn | Practice | Review |
+| --- | --- | --- |
+| Structured course and lesson content | Timed multiple-choice attempts | Per-account results and topic progress |
+
+Built with **Node.js / Express, SQLite, HTML, CSS and JavaScript**. The project is designed for education and self-study, not clinical use or high-stakes examinations.
+
+```text
+Browser UI → Express API → validated attempt + server-side scoring → SQLite
+                    ↘ course content / account authentication ↗
+```
 
 ## Run the local demo
 
